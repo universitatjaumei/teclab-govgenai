@@ -165,6 +165,11 @@ las PR contra `desarrollo`. Dos cosas no cambian:
   palabras clave en la rama por defecto, así que la *issue* se cierra cuando su código llega a
   `main`.
 
+Dos ramas abiertas a la vez chocan siempre en `planificacion/HISTORIAL.md`, porque las dos añaden
+su fila arriba. `.gitattributes` lo mezcla con `merge=union`, que conserva las filas de las dos,
+pero sólo en una mezcla local: si GitHub marca el conflicto, se trae `desarrollo` a la rama con
+`git merge desarrollo` y se empuja otra vez.
+
 ### Cómo se prepara la contribución
 
 - Se sincroniza con el principal antes de empezar, y se trabaja sobre rama, no sobre `main`.

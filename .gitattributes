@@ -1,0 +1,5 @@
+# El historial se escribe añadiendo filas arriba de la tabla, así que dos ramas que cierran
+# una issue cada una chocan siempre en la misma línea, aunque no se pisen. `union` mezcla
+# conservando las filas de las dos. Se aplica en las mezclas locales (`git merge desarrollo`
+# dentro de la rama); el botón de GitHub puede seguir marcando el conflicto.
+planificacion/HISTORIAL.md merge=union
