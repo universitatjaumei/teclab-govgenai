@@ -130,26 +130,28 @@ pasar a `main` es una decisión aparte. Lo hace cumplir un *ruleset* de GitHub q
   (`deletion` y `non_fast_forward`).
 - **Tres comprobaciones en verde**: `Lint & Test (Python 3.13)`, `API Contract (OpenAPI → Orval →
   TypeScript)` y `signed-off-by`.
-- **Cero aprobaciones**, y esto necesita explicación.
+- **Una aprobación** de alguien que no sea el autor de la *pull request*. La revisión de
+  propietario de código sigue desactivada (`require_code_owner_review: false`).
 
-**Por qué cero y no una.** Hasta el 2026-09-18 pedía una aprobación y revisión de propietario de
-código. Con **un solo mantenedor** eso es imposible de cumplir —en GitHub nadie aprueba su propia
-*pull request*—, así que la única salida era el *bypass* de administrador… **que no se salta la
-aprobación: se salta el ruleset entero, comprobaciones incluidas**. O sea que el único camino
-practicable era el que además apagaba CI.
+**Por qué una, y por qué estuvo en cero.** Hasta el 2026-09-18 pedía una aprobación y revisión de
+propietario de código. Con **un solo mantenedor** eso era imposible de cumplir —en GitHub nadie
+aprueba su propia *pull request*—, y la única salida era el *bypass* de administrador… **que no se
+salta la aprobación: se salta el ruleset entero, comprobaciones incluidas**. Se bajó a cero para
+que las tres comprobaciones fueran obligatorias de verdad. El 2026-12-09 entró un segundo
+mantenedor y se volvió a una aprobación: cada despliegue lo revisa otra persona antes de llegar a
+producción.
 
-Con las aprobaciones en cero se mezcla por el camino normal y **las tres comprobaciones pasan a
-ser obligatorias de verdad**. Es más estricto en la práctica que exigir una revisión que nadie
-puede dar.
+**La revisión de propietario de código queda para después**: `.github/CODEOWNERS` asigna el
+equipo de mantenedores, y sólo se activa cuando ese equipo tenga a las dos personas; si no, quien
+no esté en él no podría desplegar.
 
-**Esto se revierte en cuanto haya un segundo mantenedor**: se vuelve a
-`required_approving_review_count: 1` y a `require_code_owner_review: true`. Es una línea en el
-ruleset y es lo primero que hay que hacer al ampliar el equipo.
+**El *bypass* no es la salida si el otro no está.** Apaga también las comprobaciones. Si un
+despliegue urge y no hay quien apruebe, se espera; si no puede esperar, se usa sabiendo que CI no
+lo ha parado.
 
 **Y no afecta a quien contribuye desde fuera.** Sin permiso de escritura no se mezcla nada: una
 contribución externa llega como *pull request* desde un *fork* y la mezcla alguien del proyecto,
-con las tres comprobaciones en verde. Lo que se ha quitado es la ficción de un segundo revisor
-que hoy no existe, no la revisión.
+con las tres comprobaciones en verde.
 
 ### Ramas por *issue*, para quien tiene escritura
 
