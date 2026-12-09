@@ -151,6 +151,20 @@ contribución externa llega como *pull request* desde un *fork* y la mezcla algu
 con las tres comprobaciones en verde. Lo que se ha quitado es la ficción de un segundo revisor
 que hoy no existe, no la revisión.
 
+### Ramas por *issue*, para quien tiene escritura
+
+Quien tiene permiso de escritura puede empujar a `desarrollo` directamente o, lo que es
+preferible cuando trabaja más de una persona, abrir **una rama por *issue***: sale de
+`desarrollo`, lleva el número en el nombre (`401-dependencias`) y vuelve a `desarrollo` por *pull
+request* cuando pasa los tests. Esa PR ya ejecuta CI y DCO, porque `ci.yml` y `dco.yml` escuchan
+las PR contra `desarrollo`. Dos cosas no cambian:
+
+- **La rama nunca se mezcla en `main`.** A `main` sólo llega `desarrollo`, por la PR del
+  despliegue.
+- **`Closes #N` no cierra la *issue* al mezclar en `desarrollo`.** GitHub sólo aplica las
+  palabras clave en la rama por defecto, así que la *issue* se cierra cuando su código llega a
+  `main`.
+
 ### Cómo se prepara la contribución
 
 - Se sincroniza con el principal antes de empezar, y se trabaja sobre rama, no sobre `main`.

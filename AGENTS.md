@@ -77,6 +77,13 @@ CI y DCO **sí** corren en `desarrollo`. Y **`deploy.yml` no lleva esa rama**: s
 ahí, desaparece la separación. La regla nació el 2026-09-02, después de que un commit que sólo
 tocaba un guion de publicación desplegara producción entera.
 
+**Una rama por *issue* también vale, y es lo aconsejable cuando escribe más de una persona.** Sale
+de `desarrollo`, lleva el número en el nombre (`401-dependencias`) y vuelve a `desarrollo` por
+*pull request*, nunca a `main`. CI y DCO ya corren en las PR contra `desarrollo` —entraron por
+Dependabot—, así que no hay nada que configurar. Un `Closes #N` en esa PR **no cierra la *issue* al
+mezclarla**: GitHub sólo lo aplica en la rama por defecto, y se cierra cuando el código llega a
+`main`, igual que lo que se empuja directamente.
+
 ### Todos los commits van firmados (DCO)
 
 `git commit -s`, que añade `Signed-off-by: <autor>`. Certifica que quien commitea tiene derecho a
