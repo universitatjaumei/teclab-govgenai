@@ -819,6 +819,26 @@ entera, con su reinicio y su aviso de vigilancia. **[n=1]** La regla que lo cier
 fichero de despliegue no lleva la rama de desarrollo en su disparador**. Si algún día aparece ahí,
 la separación desaparece.
 
+**Con más de un escritor, una rama por *issue*.** **[Convención]** Mientras escribía una sola
+persona con su agente, el trabajo se empujaba directamente a la rama de desarrollo. Con dos,
+empujar directamente a la misma rama hace que uno se encuentre a mitad de su trabajo con lo que
+el otro dejó. La práctica habitual en equipos es que cada *issue* tenga su rama, que sale de la
+de desarrollo y vuelve a ella por *pull request*, con la integración continua y la firma ya
+corriendo en esa PR. Nunca vuelve a la principal: a la que despliega solo llega la de
+desarrollo. Aquí se adoptó el 2026-12-09, a propuesta de quien entró a mantener la plataforma.
+**[n=1]**
+
+Trae dos consecuencias que no se ven hasta que muerden:
+
+- **La palabra que cierra la *issue* no actúa al mezclar.** La forja solo aplica `Closes #N` en
+  la rama por omisión, que es la principal. La *issue* se cierra al desplegar, no al integrar,
+  igual que con el empuje directo.
+- **El historial choca siempre.** §4.4 recomienda escribir las entradas nuevas arriba, y dos
+  ramas abiertas añaden la suya en la misma línea aunque no se pisen en nada. Se resuelve con
+  una línea en `.gitattributes`, `merge=union`, que conserva las entradas de las dos. Solo actúa
+  en la mezcla local: si la forja marca el conflicto, se trae la rama de desarrollo a la rama de
+  la *issue* y se vuelve a empujar.
+
 ### 7.4 Los avisos que emite la forja también son una puerta
 
 Las puertas de §7.1 miran el árbol: el código, los *locks*, el contrato. Pero una forja moderna
@@ -971,6 +991,16 @@ Tres reglas, cada una contra un modo de degradarse:
   código: reduce errores, pero **no es una revisión independiente** ni sustituye a una auditoría
   externa ni al juicio de una persona sobre lo que se despliega. Escribirlo es lo que impide que
   una tabla como la de arriba se lea como garantía de calidad.
+
+**La revisión del agente va antes; la aprobación humana, después.** Desde el 2026-12-09, la
+*pull request* que despliega exige la aprobación de otra persona, y la revisión del agente es lo
+que llega a esa persona ya hecho, no lo que la sustituye. **[n=1]** Durante meses no fue posible.
+Con un solo mantenedor no hay quien apruebe, porque en la forja nadie aprueba su propia *pull
+request*, y el *bypass* de administrador no se salta solo la aprobación: se salta la regla
+entera, comprobaciones incluidas. Exigir una aprobación imposible dejaba como único camino
+practicable el que además apagaba la integración continua. Por eso la regla estuvo en cero
+aprobaciones: con un solo mantenedor, ninguna aprobación exigida es más estricto en la práctica
+que una que nadie puede dar. En cuanto hubo un segundo mantenedor, se volvió a una aprobación.
 
 **Lo generalizable**: la integración continua dice que el código hace lo que su autor comprobó;
 no dice si comprobó lo que importaba. Entre el verde y la mezcla cabe una revisión deliberada de
@@ -1385,6 +1415,7 @@ CICLO               bloque = unidad de interacción
 CONTROL             guardarraíles (documentación con test)
                     integración continua con puertas · sin paralelismo en CI
                     rama de trabajo ≠ rama que despliega
+                    rama por issue con varios escritores · aprobación humana de lo que se despliega
 
 APERTURA            licencia razonada · DCO también al mantenedor
                     issue de propuesta con «¿por qué cualquier organización?»
