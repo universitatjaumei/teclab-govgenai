@@ -19,8 +19,9 @@ on:
     # trabajo humano llega a `desarrollo` **empujado**, y el disparador de `push` ya lo cubre.
     # Para el robot no vale: su código sólo existe en la rama de la PR hasta que alguien mezcla.
     #
-    # No duplica ejecuciones. Lo que una persona abre es `desarrollo → main`, que ya estaba
-    # cubierto; las PR **contra** `desarrollo` son hoy sólo las del robot. Y el grupo de
+    # Desde el 2026-12-09 también abren PR contra `desarrollo` las personas que trabajan con una
+    # rama por issue (CONTRIBUTING.md), y les sirve lo mismo: su código tampoco está en
+    # `desarrollo` hasta que se mezcla. No duplica ejecuciones con el `push`. Y el grupo de
     # concurrencia lleva `github.ref`, que en una PR es `refs/pull/N/merge`: grupo distinto del
     # de un empujón, así que tampoco se cancelan entre sí.
     branches: [main, desarrollo]
