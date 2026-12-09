@@ -48,10 +48,12 @@ duplica nada ni rehashea la contraseña que ya pusiste.
 
 **Langfuse va aparte, en el perfil `observabilidad`**: `docker compose -f docker-compose.prod.yml
 --profile observabilidad up -d`. Trae con él ClickHouse, Redis y sus dos buckets en el almacén S3, que la
-versión 3 necesita y sin los que no arranca, y el *worker* de Langfuse; son un par de gigas de
-memoria que la plataforma no necesita para funcionar.
+versión 3 necesita y sin los que no arranca, y el *worker* de Langfuse. Sus techos de memoria
+suman unos 5,3 GB (ClickHouse y la web 2 GB cada uno, el *worker* 1 GB y Redis 256 MB): son
+límites, no consumo medido, pero es lo que hay que poder darle a una máquina que la plataforma no
+necesita para funcionar.
 
-**Si levantaste el perfil antes del 2026-11-27, Langfuse no te mostraba ninguna traza** (#387). La
+**Si tu compose no tiene el servicio `langfuse-worker`, Langfuse no te muestra ninguna traza** (#387). La
 versión 3 son dos contenedores: la web recibe las trazas y las encola, y `langfuse-worker` las
 lleva a ClickHouse. El compose sólo traía la web. Basta con volver a ejecutar el mismo `up -d` con
 el perfil: el *worker* procesa lo que siga en la cola.

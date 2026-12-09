@@ -19,7 +19,9 @@ name: govgenai-prod
 # #387 — el entorno que comparten la web de Langfuse y su worker. En un ancla, y no copiado,
 # porque un `SALT` o una `ENCRYPTION_KEY` distinta entre los dos descifra mal en silencio.
 # #269 — ningún secreto arranca vacío: los que se comparten con otros servicios llevan `:?`, y
-# los propios de Langfuse los exige el `entrypoint` de la web (#318).
+# los propios de Langfuse los exige el `entrypoint` de la web (#318). El worker no pasa por esa
+# guarda: con un `.env` incompleto arranca con ellos vacíos, pero no tiene nada que procesar,
+# porque la web, que es quien encola, no llega a levantarse.
 x-langfuse-entorno: &langfuse-entorno
   DATABASE_URL: postgresql://${POSTGRES_USER:?falta POSTGRES_USER}:${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD}@postgres:5432/langfuse
   CLICKHOUSE_MIGRATION_URL: clickhouse://${CLICKHOUSE_USER:-clickhouse}:${CLICKHOUSE_PASSWORD}@clickhouse:9000
