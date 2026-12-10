@@ -132,13 +132,19 @@ LOCAL_USER_LOGIN_ENABLED=true
 SAML_FRONTEND_RETURN_URL=http://localhost:5173/auth/callback
 
 # === MODELOS DE LENGUAJE (elige uno o varios; se configuran por chatbot en /hub/llm-configs) ===
-# Opción A: Google Vertex AI / Gemini — rellena tu clave:
+# Opción A: Google Vertex AI — el proveedor del despliegue. NO usa clave: usa las credenciales
+# por defecto de la aplicación (ADC). En desarrollo se obtienen una vez con
+#     gcloud auth application-default login
+# con una cuenta que tenga el rol «Vertex AI User» en el proyecto. Aquí sólo va el proyecto.
+GOOGLE_CLOUD_PROJECT=
+GOOGLE_CLOUD_LOCATION=europe-southwest1
+# Opción B: Gemini por AI Studio — clave personal de https://aistudio.google.com/apikey
 GOOGLE_API_KEY=
-# Opción B: OpenRouter (acceso a múltiples proveedores con una sola clave):
+# Opción C: OpenRouter (varios proveedores con una sola clave), https://openrouter.ai/keys
 OPENROUTER_API_KEY=
-# Opción B bis: OpenAI directo:
+# Opción C bis: OpenAI directo, https://platform.openai.com/api-keys
 OPENAI_API_KEY=
-# Opción C: Local (Ollama) — sin coste, sin clave. Instala Ollama y crea el
+# Opción D: Local (Ollama) — sin coste, sin clave. Instala Ollama y crea el
 # proveedor "ollama" en /hub/llm-configs con base_url=http://localhost:11434/v1
 # (o http://ollama:11434/v1 si Ollama corre como contenedor — ver Fase 11.2).
 
@@ -146,7 +152,7 @@ OPENAI_API_KEY=
 ${STORAGE_COMMENT}
 STORAGE_BACKEND=${STORAGE_BACKEND}
 STORAGE_BUCKET=${STORAGE_BUCKET}
-# Opción A: Google Cloud Storage (producción Cloud Run) — credenciales via
+# Opción A: Google Cloud Storage (producción) — credenciales via
 # Application Default Credentials o GOOGLE_APPLICATION_CREDENTIALS:
 # STORAGE_BACKEND=gcs
 # STORAGE_BUCKET=govgenai-prod
@@ -255,4 +261,8 @@ fi
 
 echo ""
 echo "Configuración generada en modo '${MODE}'."
-echo "Pendiente de rellenar manualmente: claves de LLM (GOOGLE_API_KEY / OPENROUTER_API_KEY / OPENAI_API_KEY según elijas), y SSO SAML si aplica."
+echo "Pendiente de rellenar manualmente, según el proveedor de LLM que elijas:"
+echo "  - Vertex AI (el del despliegue): GOOGLE_CLOUD_PROJECT, sin clave. Las credenciales salen de"
+echo "    'gcloud auth application-default login', con una cuenta con el rol Vertex AI User en ese proyecto."
+echo "  - O una clave propia: GOOGLE_API_KEY (AI Studio), OPENROUTER_API_KEY u OPENAI_API_KEY."
+echo "  - Y el SSO SAML, si aplica."

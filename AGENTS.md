@@ -40,8 +40,9 @@ contrato regenerado si cambió la API, retirada del legacy comprobada con `grep 
 verificación en navegador si toca UI.
 
 **Un commit Conventional por paso**, con el número de la *issue* en el asunto —o el identificador
-del prompt en la Fase 1—, **firmado** (`git commit -s`), sin `Co-Authored-By` y **sin push**. Es lo
-que hace reversible un bloque largo: si el paso 5 rompe lo que hizo el 3, hay un punto exacto al
+del prompt en la Fase 1—, **firmado** (`git commit -s`), sin `Co-Authored-By` y **sin push a `main`**
+—empujar a `desarrollo` o a la rama de la *issue* lo decide la persona—. Es lo que hace
+reversible un bloque largo: si el paso 5 rompe lo que hizo el 3, hay un punto exacto al
 que volver.
 
 **Si el commit resuelve una issue, lleva `Closes #N`** en su cuerpo o en el de la PR. Un asunto
@@ -99,14 +100,15 @@ mantenedor —quien se exceptúa de su propia política la deja sin fuerza— y 
 | Cuándo | Qué | Coste |
 |---|---|---|
 | **Durante el prompt** | Solo el fichero de tests que estás escribiendo | segundos |
-| **Al cerrar el prompt** | Los directorios que el prompt toca + `tests/infra/test_suite_hygiene.py` | segundos a 1 min |
-| **Al cerrar el bloque** | `uv run pytest tests` completo, **desde Git Bash** | minutos a una hora |
+| **Al cerrar el prompt** | Los directorios que el prompt toca + `server/tests/infra/test_suite_hygiene.py` | segundos a 1 min |
+| **Al cerrar el bloque** | `uv run pytest tests` completo desde `server/`, **en bash** | minutos a una hora |
 
 - `test_suite_hygiene.py` va en el nivel intermedio porque tarda medio segundo y caza lo que se
   escapa de un subconjunto: mocks sobre clases, `create_all` sobre la BD del desarrollador,
   imports a módulos que ya no existen.
-- **Desde Git Bash, no desde PowerShell**: `test_setup_script.py` invoca `bash`, que en PowerShell
-  resuelve al lanzador de WSL y da diez rojos de entorno.
+- **En bash, no en PowerShell**: `test_setup_script.py` invoca `bash`. En Linux, macOS o WSL es la
+  shell de siempre; en Windows, **Git Bash**, porque en PowerShell `bash` resuelve al lanzador de
+  WSL y da diez rojos de entorno.
 - **CI corre con `-n0` a propósito.** El paralelismo esconde el estado filtrado entre tests, que es
   justo lo que se quiere cazar. En local manda la velocidad; en CI, la detección. No añadas
   `-n auto` a CI.
@@ -367,7 +369,7 @@ Al implementar tests (TDD) o escribir código, DEBES aplicar las siguientes rest
 ## 5. Corpus normativo: clasificación revisable y coste de reindexado
 
 El corpus del asistente normativo se clasifica por **ámbito** y **submaterias** (vocabulario en
-`Descarregar_pdf\normativa_propia\vocabulari\`), y ese vocabulario **está pendiente de validación
+el repositorio del corpus; cómo se carga, en `docs/CARGA_VOCABULARIO.md`), y ese vocabulario **está pendiente de validación
 por Secretaría General**: va a cambiar. Dos reglas lo mantienen revisable. Violar cualquiera de
 las dos convierte «reclasificar el corpus» en «reindexar el corpus», y a partir de ahí el
 vocabulario deja de revisarse en la práctica.
@@ -397,7 +399,7 @@ Contexto completo de la estrategia de recuperación en tres niveles: bloques **I
 
 **El inventario vive en [`docs/MULTITENENCIA.md`](docs/MULTITENENCIA.md)**: tabla por tabla, qué
 ámbito tiene, por qué camino se llega a su organización y qué es de plataforma a propósito. Lo
-mantiene honesto un test (`tests/core/test_mt7_el_inventario_esta_escrito.py`), así que se puede
+mantiene honesto un test (`server/tests/core/test_mt7_el_inventario_esta_escrito.py`), así que se puede
 leer como verdad y no como una foto vieja.
 
 Dos reglas duras al escribir código nuevo:
@@ -501,11 +503,16 @@ razona en el PR por qué es inevitable.
 
 ## Infraestructura objetivo y portabilidad
 
-El primer despliegue de producción usa **Google Cloud Platform**:
+El despliegue de producción usa **Google Cloud Platform**:
 
-- **Base de datos**: Cloud SQL (PostgreSQL 16 + pgvector). Conexión vía Cloud SQL Auth Proxy.
-- **Aplicación**: Cloud Run (FastAPI). Sin estado local: el contenedor puede destruirse en cualquier momento.
+- **Aplicación**: una **VM Linux con Docker Compose** (`deploy/vm/`), a la que `deploy.yml` llega
+  por SSH. No es Cloud Run: la razón está en `docs/DECISION_EXTRACCION_Y_DESPLIEGUE.md` §2.
+- **Base de datos**: Cloud SQL (PostgreSQL 16 + pgvector).
 - **Almacenamiento de documentos**: Google Cloud Storage (GCS).
+
+Las reglas de abajo **no dependen de que sea una VM**: están para que el mismo código corra en
+otro sitio —otra nube, un servidor de la institución, un contenedor que se recrea— y para que
+reconstruir la VM no pierda nada.
 
 El codebase debe funcionar sin cambios en un segundo backend (MinIO + PostgreSQL local, AWS S3 + RDS,
 etc.) cambiando solo variables de entorno. **No acoples el código a ningún proveedor concreto.**
@@ -523,7 +530,7 @@ que pertenecen al negocio (PDFs subidos, resultados de procesamiento, adjuntos).
 async def upload_pdf(file: UploadFile, storage: StorageService = Depends(get_storage)):
     await storage.put(f"ingestion/{job_id}.pdf", file)
 
-# PROHIBIDO — rompe Cloud Run (efímero) y acopla al SO local
+# PROHIBIDO — se pierde al recrear el contenedor y acopla al disco de una máquina
 with open(f"/tmp/{job_id}.pdf", "wb") as f:
     shutil.copyfileobj(file.file, f)
 ```
@@ -541,7 +548,7 @@ escribir cualquier código que necesite persistir ficheros.
 
 #### 2. Sin escrituras efímeras fuera del procesamiento en streaming
 
-Cloud Run no garantiza disco persistente entre peticiones. Las escrituras en `/tmp` solo están
+El disco de un contenedor no es un almacén: se pierde al recrearlo. Las escrituras en `/tmp` solo están
 permitidas como buffer **temporal dentro de una misma petición/tarea** y deben borrarse
 explícitamente al finalizar. Nunca asumas que `/tmp` sobrevive entre llamadas.
 
@@ -662,27 +669,23 @@ en semanas y mentirá con autoridad, que es peor que no tenerlo.
 
 ## Reglas de comandos de shell
 
-El entorno de ejecución es **Windows con PowerShell 5.1**. El operador `&&` no existe en PowerShell y provoca un error de parseo.
+El proyecto se desarrolla en **Linux, macOS, WSL o Windows**, y los guiones de `scripts/` son de
+bash. Las órdenes que se escriban en la documentación son de bash, con rutas **relativas a la raíz
+del repositorio** —nunca la ruta del equipo de nadie—:
 
-### Prohibido: `&&` en cualquier comando
-
-**Nunca** uses `&&` para encadenar comandos, ni en la herramienta Bash ni en PowerShell.
-
-```powershell
-# PROHIBIDO — falla en PowerShell
+```bash
 cd frontend && npm test
-
-# CORRECTO — encadenamiento incondicional
-cd C:/Users/fabra/Documents/AI_agents_hub/frontend; npm test
-
-# CORRECTO — encadenamiento condicional (ejecuta B solo si A tiene éxito)
-cd C:/Users/fabra/Documents/AI_agents_hub/frontend; if ($?) { npm test }
 ```
 
-Si necesitas encadenar comandos en la herramienta Bash, usa también `;` en lugar de `&&` para mantener consistencia y evitar errores si el contexto cambia a PowerShell.
+- **No uses `cd` para salir de la raíz del proyecto**, y para inspeccionar carpetas prefiere las
+  herramientas `Glob` y `Read` antes que `ls` o `dir`.
+- **Lo que se ejecuta en CI y en la VM es bash**, así que es la shell en que tiene que funcionar.
 
-### Navegación de directorios
+### Si trabajas en Windows
 
-- Usa siempre **rutas absolutas** al cambiar de directorio: `cd C:/Users/fabra/Documents/AI_agents_hub/frontend`
-- No uses `cd` para salir del directorio raíz del proyecto (`C:/Users/fabra/Documents/AI_agents_hub`).
-- Para inspeccionar estructura de carpetas, prefiere las herramientas `Glob` y `Read` antes que `ls` o `dir`.
+- **Git Bash para todo lo que sea bash**: los guiones de `scripts/` y la suite (ver «Qué tests
+  ejecutar»). En PowerShell, `bash` abre WSL.
+- **En Windows PowerShell 5.1 no existe `&&`** y da error de parseo: encadena con `;`, o con
+  `A; if ($?) { B }` si B sólo debe correr cuando A acaba bien. PowerShell 7 sí lo tiene.
+- Si un agente trabaja en tu equipo, tus rutas y tu shell van en tus instrucciones personales
+  (`~/.claude/CLAUDE.md` o el equivalente de tu agente), no aquí.

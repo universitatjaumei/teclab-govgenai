@@ -41,6 +41,13 @@ pisa uno que ya exista** salvo con `--force`. Tiene dos modos: `--mode local` (p
 todo funcionando sin servicios de pago —Ollama para el modelo y SeaweedFS como almacén S3—, y
 `--mode cloud` deja preparadas y comentadas las opciones de Vertex AI y GCS.
 
+**Las credenciales del modelo no las genera nadie: se ponen.** El proveedor del despliegue es
+**Vertex AI**, y no usa clave: basta con `GOOGLE_CLOUD_PROJECT` y las credenciales por defecto de
+la aplicación, que en un equipo de desarrollo salen de `gcloud auth application-default login`
+con una cuenta que tenga el rol *Vertex AI User* en ese proyecto (el permiso lo da quien
+administra el proyecto). La alternativa es una clave propia de AI Studio (`GOOGLE_API_KEY`),
+OpenRouter u OpenAI, que funciona pero no reproduce lo que se despliega.
+
 **`setup.sh`** hace cinco pasos: comprueba requisitos (Docker, y los puertos **80 y 443**
 libres), pide las credenciales del superadministrador, levanta `docker-compose.prod.yml`, aplica
 las migraciones y siembra. **Es idempotente de extremo a extremo**: ejecutarlo dos veces no

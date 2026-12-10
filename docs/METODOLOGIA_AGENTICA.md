@@ -79,7 +79,8 @@ Para cada paso del bloque, en este orden:
    cuerpo.
 7. **Commit** — un commit Conventional por paso, con el número de la *issue* en el asunto
    (p. ej. `fix(#265): una subida sin URL no pisa a otra del mismo nombre`).
-   Sin `Co-Authored-By`. **Sin push.** El commit por paso es lo que hace reversible un
+   Sin `Co-Authored-By`. **Sin push a `main`**: empujar a `desarrollo` o a la rama de la
+   *issue* lo decide la persona. El commit por paso es lo que hace reversible un
    bloque largo: si el paso 5 rompe el 3, hay un punto exacto al que volver.
 8. **Siguiente paso**, sin informar.
 

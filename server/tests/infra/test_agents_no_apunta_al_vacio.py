@@ -36,10 +36,21 @@ def agents() -> str:
     return REGLAS.read_text(encoding="utf-8")
 
 
+#: Las raíces del repositorio que se citan como rutas. Hasta #405 eran sólo `docs`,
+#: `planificacion`, `server` y `.github`, y por eso `tests/infra/…` —que no existe: es
+#: `server/tests/infra/…`— pasó meses en verde. Una ruta que empieza por una raíz que no está en
+#: esta lista no se comprueba, así que la lista incluye también las raíces que no existen y se
+#: escriben de memoria (`tests`).
+_RAICES = (
+    "docs", "planificacion", "server", r"\.github", "tests", "scripts", "frontend",
+    "mcp_server", "deploy", "pruebas_manuales", "extension",
+)
+
+
 def _rutas_citadas(texto: str) -> list[str]:
     """Las rutas del proyecto que el fichero cita entre acentos graves."""
     encontradas = sorted(
-        set(re.findall(r"`((?:docs|planificacion|server|\.github)/[\w./-]+)`", texto))
+        set(re.findall(rf"`((?:{'|'.join(_RAICES)})/[\w./-]+)`", texto))
     )
     assert encontradas, (
         "no se ha encontrado ninguna ruta citada en `AGENTS.md`. O el formato cambió —y entonces "
