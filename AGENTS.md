@@ -250,17 +250,18 @@ Solo lo que el agente **no puede** verificar con el navegador:
 
 - Código exclusivamente backend: tests unitarios, tests de integración, servicios, modelos ORM, workers, migraciones de BD, endpoints de API sin UI asociada.
 - Comprobaciones que ya cubren los tests automáticos.
-- **Todo lo que el agente ya verificó en navegador**: no se repite en el `.bat`; se menciona como verificado en el informe de cierre.
+- **Todo lo que el agente ya verificó en navegador**: no se repite en la lista; se menciona como verificado en el informe de cierre.
 - Infraestructura, configuración o scripts sin impacto visual.
 
 
-### El `.bat` de pruebas manuales
+### La lista de pruebas manuales
 
-- **Uno por bloque, no por prompt**, en `pruebas_manuales/`, y **ninguno si el bloque es
-  exclusivamente backend**.
-- **Se escribe en ANSI cp1252 sin BOM.** `Write` guarda en UTF-8 y CMD interpreta el BOM como
-  parte del primer comando (`echo` → `ho`, `pause` → `ause`), así que hay que usar PowerShell y
-  comprobar que los primeros bytes son `40 65 63 68`.
+- **Uno por bloque, no por prompt**: `pruebas_manuales/pruebas_manuales_bloque<NOMBRE>.md`, y
+  **ninguna si el bloque es exclusivamente backend**.
+- **Es Markdown, no un guion**: una casilla `- [ ]` por paso y las órdenes en bloques de código
+  para copiarlas. Se lee en GitHub, se enlaza y se marca en la PR, y sirve en cualquier sistema.
+  Hasta #405 era un `.bat`, que sólo corría en Windows y exigía cp1252 sin BOM; **no se escriben
+  `.bat` nuevos**, y los que se reutilizan se convierten en #406.
 - Formato, contenido mínimo y la plantilla de instrucciones al usuario: en
   `docs/METODOLOGIA_AGENTICA.md` §4.3 y §7.1.
 
