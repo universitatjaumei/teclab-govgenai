@@ -74,9 +74,9 @@ Salida esperada de cada pasada: `NN términos leídos` y `creados=… actualizad
   el modo `--substituir` del mismo módulo, que preserva el histórico (`vigent=False` +
   `substituit_per_codi`) **y reclasifica los documentos que usaban el código viejo**:
 
-  ```powershell
-  & $PY -m server.app.modules.agents_hub.vocabulary.load --axis submateria `
-      --substituir rrhh-ptgas --per rrhh-ptgas-condicions --organizacion-id $env:ORG --dry-run
+  ```bash
+  $CARGA --axis submateria \
+      --substituir rrhh-ptgas --per rrhh-ptgas-condicions --organizacion-id "$ORG" --dry-run
   ```
 
   Con `--dry-run` dice cuántos documentos se reclasificarían sin escribir nada. **Las dos mitades

@@ -42,11 +42,34 @@ todo funcionando sin servicios de pago —Ollama para el modelo y SeaweedFS como
 `--mode cloud` deja preparadas y comentadas las opciones de Vertex AI y GCS.
 
 **Las credenciales del modelo no las genera nadie: se ponen.** El proveedor del despliegue es
-**Vertex AI**, y no usa clave: basta con `GOOGLE_CLOUD_PROJECT` y las credenciales por defecto de
-la aplicación, que en un equipo de desarrollo salen de `gcloud auth application-default login`
-con una cuenta que tenga el rol *Vertex AI User* en ese proyecto (el permiso lo da quien
-administra el proyecto). La alternativa es una clave propia de AI Studio (`GOOGLE_API_KEY`),
-OpenRouter u OpenAI, que funciona pero no reproduce lo que se despliega.
+**Vertex AI**, y no usa clave: además de `GOOGLE_CLOUD_PROJECT`, necesita las credenciales por
+defecto de la aplicación (ADC) de una identidad con el rol *Vertex AI User* en ese proyecto. **De
+dónde salen depende de dónde corre la aplicación**, y la de un sitio no sirve en otro:
+
+- **En una VM de GCP**, de la cuenta de servicio de la máquina. No hay nada que copiar: es lo que
+  usa producción, y esas credenciales no salen de la VM.
+- **En tu equipo, con la aplicación fuera de Docker** (Camino B), de tu propia cuenta:
+  `gcloud auth application-default login`, una sola vez.
+- **En tu equipo, con la aplicación en Docker** (este Camino A, fuera de GCP), del mismo login,
+  pero **el contenedor no ve el fichero que deja en tu equipo**: `docker-compose.prod.yml` no lo
+  monta. Hay que montarlo en `app` con un fichero de compose adicional, que no se versiona:
+
+  ```yaml
+  # docker-compose.adc.yml
+  services:
+    app:
+      volumes:
+        - ~/.config/gcloud/application_default_credentials.json:/run/adc.json:ro
+      environment:
+        GOOGLE_APPLICATION_CREDENTIALS: /run/adc.json
+  ```
+
+  y levantar con `docker compose -f docker-compose.prod.yml -f docker-compose.adc.yml up -d`.
+  En Windows sin WSL, el fichero está en `%APPDATA%\gcloud\`.
+
+El rol lo da quien administra el proyecto. La alternativa es una clave propia de AI Studio
+(`GOOGLE_API_KEY`), OpenRouter u OpenAI, que funciona en los tres casos pero no reproduce lo que se
+despliega.
 
 **`setup.sh`** hace cinco pasos: comprueba requisitos (Docker, y los puertos **80 y 443**
 libres), pide las credenciales del superadministrador, levanta `docker-compose.prod.yml`, aplica
