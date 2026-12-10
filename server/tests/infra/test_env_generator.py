@@ -144,7 +144,15 @@ def test_issue405_vertex_va_por_adc_y_no_por_una_clave(tmp_path: Path) -> None:
     content = (tmp_path / ".env").read_text(encoding="utf-8")
 
     assert "GOOGLE_CLOUD_PROJECT" in _parse_env(tmp_path / ".env")
-    assert not re.search(r"Vertex[^\n]*\n\s*GOOGLE_API_KEY=", content), (
+    lineas = content.splitlines()
+    i = next(n for n, linea in enumerate(lineas) if linea.startswith("GOOGLE_API_KEY="))
+    comentario = []
+    for linea in reversed(lineas[:i]):
+        if not linea.startswith("#"):
+            break
+        comentario.append(linea)
+    assert comentario, "`GOOGLE_API_KEY=` ha perdido el comentario que dice de dónde sale"
+    assert not any("Vertex" in linea for linea in comentario), (
         "`GOOGLE_API_KEY` vuelve a presentarse como la clave de Vertex: es la de AI Studio"
     )
     assert "gcloud auth application-default login" in result.stdout

@@ -50,18 +50,19 @@ Empieza con `--dry-run` para ver el plan sin escribir, y repite sin él para apl
 ```bash
 VOCAB="<ruta-al-repositorio-del-corpus>/normativa_propia/vocabulari"
 ORG="<UUID-de-la-organizacion>"
-CARGA="uv run --project server python -m server.app.modules.agents_hub.vocabulary.load"
+carga() { uv run --project server python -m server.app.modules.agents_hub.vocabulary.load "$@"; }
 
 # 1) Ámbitos (primero) — dry-run y luego real
-$CARGA --axis ambit --csv "$VOCAB/ambits.csv" --organizacion-id "$ORG" --dry-run
-$CARGA --axis ambit --csv "$VOCAB/ambits.csv" --organizacion-id "$ORG"
+carga --axis ambit --csv "$VOCAB/ambits.csv" --organizacion-id "$ORG" --dry-run
+carga --axis ambit --csv "$VOCAB/ambits.csv" --organizacion-id "$ORG"
 
 # 2) Submaterias (después) — dry-run y luego real
-$CARGA --axis submateria --csv "$VOCAB/submateries.csv" --organizacion-id "$ORG" --dry-run
-$CARGA --axis submateria --csv "$VOCAB/submateries.csv" --organizacion-id "$ORG"
+carga --axis submateria --csv "$VOCAB/submateries.csv" --organizacion-id "$ORG" --dry-run
+carga --axis submateria --csv "$VOCAB/submateries.csv" --organizacion-id "$ORG"
 ```
 
-En bash —Linux, macOS, WSL o Git Bash—. `uv run --project server` usa el entorno de `server/` sin
+En bash o zsh —Linux, macOS, WSL o Git Bash—. Es una función y no una variable porque zsh no
+parte en palabras una variable sin comillas. `uv run --project server` usa el entorno de `server/` sin
 tener que saber dónde guarda su intérprete cada sistema.
 
 Salida esperada de cada pasada: `NN términos leídos` y `creados=… actualizados=… sin_cambios=…`.
@@ -75,7 +76,7 @@ Salida esperada de cada pasada: `NN términos leídos` y `creados=… actualizad
   `substituit_per_codi`) **y reclasifica los documentos que usaban el código viejo**:
 
   ```bash
-  $CARGA --axis submateria \
+  carga --axis submateria \
       --substituir rrhh-ptgas --per rrhh-ptgas-condicions --organizacion-id "$ORG" --dry-run
   ```
 

@@ -179,7 +179,7 @@ mcp_server/             servidor MCP, stdio y remoto
 services/               microservicios aislados: `script_sandbox`
 docs/                   arquitectura, decisiones, manuales, casos guía
 planificacion/          los planes por prompts de la fase 1, su cursor y el historial
-pruebas_manuales/       guiones .bat de lo que sólo puede juzgar una persona
+pruebas_manuales/       listas de lo que sólo puede juzgar una persona
 ```
 
 **No hay proyecto Python en la raíz.** Los proyectos uv son tres —`server/`,

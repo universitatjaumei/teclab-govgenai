@@ -137,7 +137,7 @@ class TestNoVuelveLaDuplicacion:
         editarla en `AGENTS.md` y en la metodología, y la segunda casi se queda sin actualizar.
         `AGENTS.md` cita ahora los puntos por referencia.
         """
-        assert "Antes de empezar / Ejecuta el archivo" not in agents, (
+        assert "### Abre la lista" not in agents, (
             "la plantilla de instrucciones al usuario ha vuelto a `AGENTS.md`. Vive en "
             "`docs/METODOLOGIA_AGENTICA.md` §7.1, que es donde se usa: al cerrar el bloque."
         )
