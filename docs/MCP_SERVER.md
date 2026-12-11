@@ -375,9 +375,9 @@ siete tools de actividad y verificaciones. Para ésas, este documento es la refe
 
 ---
 
-## 7. Verificación de integración (manual, sin `.bat`)
+## 7. Verificación de integración (manual, sin lista de pruebas)
 
-Este bloque es integración MCP/CLI, no UI de navegador, así que no lleva `.bat`. Para
+Este bloque es integración MCP/CLI, no UI de navegador, así que no lleva lista de pruebas manuales. Para
 validar de extremo a extremo con un PAT real:
 
 1. Arranca la plataforma (`docker compose up -d`) y asegúrate de que la API responde

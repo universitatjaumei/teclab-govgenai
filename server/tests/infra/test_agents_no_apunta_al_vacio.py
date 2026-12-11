@@ -36,10 +36,21 @@ def agents() -> str:
     return REGLAS.read_text(encoding="utf-8")
 
 
+#: Las raíces del repositorio que se citan como rutas. Hasta #405 eran sólo `docs`,
+#: `planificacion`, `server` y `.github`, y por eso `tests/infra/…` —que no existe: es
+#: `server/tests/infra/…`— pasó meses en verde. Una ruta que empieza por una raíz que no está en
+#: esta lista no se comprueba, así que la lista incluye también las raíces que no existen y se
+#: escriben de memoria (`tests`).
+_RAICES = (
+    "docs", "planificacion", "server", r"\.github", "tests", "scripts", "frontend",
+    "mcp_server", "deploy", "pruebas_manuales", "extension",
+)
+
+
 def _rutas_citadas(texto: str) -> list[str]:
     """Las rutas del proyecto que el fichero cita entre acentos graves."""
     encontradas = sorted(
-        set(re.findall(r"`((?:docs|planificacion|server|\.github)/[\w./-]+)`", texto))
+        set(re.findall(rf"`((?:{'|'.join(_RAICES)})/[\w./-]+)`", texto))
     )
     assert encontradas, (
         "no se ha encontrado ninguna ruta citada en `AGENTS.md`. O el formato cambió —y entonces "
@@ -94,8 +105,8 @@ _IMPERATIVOS = {
     "CI con -n0": "-n0",
     "una cifra no medida no se reporta": "no se reporta como medida",
     "no se cambia de modelo solo": "No intentes cambiar de modelo",
-    "el .bat es uno por bloque": "Uno por bloque",
-    "la codificación del .bat": "cp1252",
+    "la lista de pruebas es una por bloque": "Uno por bloque",
+    "la lista de pruebas es Markdown (#405)": "Es Markdown, no un guion",
     "verificar en navegador sin pedir permiso": "sin pedir permiso",
     "Docling no vuelve": "Docling no se reintroduce",
     "el edge necesita los modelos locales": "modo edge sigue necesitando",
@@ -126,7 +137,7 @@ class TestNoVuelveLaDuplicacion:
         editarla en `AGENTS.md` y en la metodología, y la segunda casi se queda sin actualizar.
         `AGENTS.md` cita ahora los puntos por referencia.
         """
-        assert "Antes de empezar / Ejecuta el archivo" not in agents, (
+        assert "### Abre la lista" not in agents, (
             "la plantilla de instrucciones al usuario ha vuelto a `AGENTS.md`. Vive en "
             "`docs/METODOLOGIA_AGENTICA.md` §7.1, que es donde se usa: al cerrar el bloque."
         )

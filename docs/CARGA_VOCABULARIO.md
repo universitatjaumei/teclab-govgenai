@@ -12,7 +12,8 @@ recargar sin re-embeber nada.
 
 ## Qué se carga
 
-Dos ejes, con los CSV que produce la curación del corpus (`normativa_propia/vocabulari/`):
+Dos ejes, con los CSV que produce la curación del corpus. Viven en el repositorio del corpus,
+fuera de este, en `normativa_propia/vocabulari/`:
 
 | Eje | CSV | Columnas usadas por el loader |
 |-----|-----|-------------------------------|
@@ -31,7 +32,7 @@ documentación del informe de materias y el loader las ignora sin romper.
 
 ### Obtener el UUID de la organización
 
-```powershell
+```bash
 docker compose exec db psql -U govgenai -d govgenai -c "SELECT id, name FROM hub_organizaciones;"
 ```
 
@@ -40,25 +41,29 @@ usar el chatbot del corpus.
 
 ## Comandos de carga
 
-Desde la **raíz del repo** (`C:/Users/fabra/Documents/AI_agents_hub`). **El orden importa**:
+Desde la **raíz del repo**. **El orden importa**:
 primero `ambit`, luego `submateria` — cada submateria referencia un `ambit` como padre y, si el
 ámbito no está cargado todavía, el CSV se **rechaza entero** (no carga a medias, a propósito).
 
 Empieza con `--dry-run` para ver el plan sin escribir, y repite sin él para aplicar.
 
-```powershell
-$env:VOCAB = "C:/Users/fabra/Documents/Descarregar_pdf/normativa_propia/vocabulari"
-$env:ORG  = "<UUID-de-la-organizacion>"
-$PY = "server/.venv/Scripts/python.exe"
+```bash
+VOCAB="<ruta-al-repositorio-del-corpus>/normativa_propia/vocabulari"
+ORG="<UUID-de-la-organizacion>"
+carga() { uv run --project server python -m server.app.modules.agents_hub.vocabulary.load "$@"; }
 
 # 1) Ámbitos (primero) — dry-run y luego real
-& $PY -m server.app.modules.agents_hub.vocabulary.load --axis ambit --csv "$env:VOCAB/ambits.csv" --organizacion-id $env:ORG --dry-run
-& $PY -m server.app.modules.agents_hub.vocabulary.load --axis ambit --csv "$env:VOCAB/ambits.csv" --organizacion-id $env:ORG
+carga --axis ambit --csv "$VOCAB/ambits.csv" --organizacion-id "$ORG" --dry-run
+carga --axis ambit --csv "$VOCAB/ambits.csv" --organizacion-id "$ORG"
 
 # 2) Submaterias (después) — dry-run y luego real
-& $PY -m server.app.modules.agents_hub.vocabulary.load --axis submateria --csv "$env:VOCAB/submateries.csv" --organizacion-id $env:ORG --dry-run
-& $PY -m server.app.modules.agents_hub.vocabulary.load --axis submateria --csv "$env:VOCAB/submateries.csv" --organizacion-id $env:ORG
+carga --axis submateria --csv "$VOCAB/submateries.csv" --organizacion-id "$ORG" --dry-run
+carga --axis submateria --csv "$VOCAB/submateries.csv" --organizacion-id "$ORG"
 ```
+
+En bash o zsh —Linux, macOS, WSL o Git Bash—. Es una función y no una variable porque zsh no
+parte en palabras una variable sin comillas. `uv run --project server` usa el entorno de `server/` sin
+tener que saber dónde guarda su intérprete cada sistema.
 
 Salida esperada de cada pasada: `NN términos leídos` y `creados=… actualizados=… sin_cambios=…`.
 
@@ -70,9 +75,9 @@ Salida esperada de cada pasada: `NN términos leídos` y `creados=… actualizad
   el modo `--substituir` del mismo módulo, que preserva el histórico (`vigent=False` +
   `substituit_per_codi`) **y reclasifica los documentos que usaban el código viejo**:
 
-  ```powershell
-  & $PY -m server.app.modules.agents_hub.vocabulary.load --axis submateria `
-      --substituir rrhh-ptgas --per rrhh-ptgas-condicions --organizacion-id $env:ORG --dry-run
+  ```bash
+  carga --axis submateria \
+      --substituir rrhh-ptgas --per rrhh-ptgas-condicions --organizacion-id "$ORG" --dry-run
   ```
 
   Con `--dry-run` dice cuántos documentos se reclasificarían sin escribir nada. **Las dos mitades

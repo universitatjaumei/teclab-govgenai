@@ -166,3 +166,7 @@ frontend/widget-gerencia.html
 # `_local/README.md` para que la carpeta explique para que es.
 _local/*
 !_local/README.md
+
+# Montaje local de las credenciales de Vertex en el contenedor (#407): apunta al fichero ADC
+# de quien lo usa, asi que es de su maquina y no del repositorio. Ver docs/INSTALACION.md.
+docker-compose.adc.yml

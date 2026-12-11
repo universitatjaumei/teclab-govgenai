@@ -131,6 +131,33 @@ def test_should_generate_matching_root_and_server_env(tmp_path: Path) -> None:
     assert root_values["DATABASE_URL"] == server_values["DATABASE_URL"]
 
 
+def test_issue405_vertex_va_por_adc_y_no_por_una_clave(tmp_path: Path) -> None:
+    """#405 — el guion llamaba «Vertex AI» a `GOOGLE_API_KEY`, que es la clave de AI Studio.
+
+    Quien instalaba buscaba una clave de Vertex que no existe: Vertex, el proveedor del
+    despliegue, usa las credenciales por defecto de la aplicación y sólo necesita saber el
+    proyecto. El `.env` generado tiene que traer ese hueco, y el mensaje final decir de dónde
+    sale cada credencial.
+    """
+    result = _run("--output-dir", str(tmp_path))
+    assert result.returncode == 0, result.stderr
+    content = (tmp_path / ".env").read_text(encoding="utf-8")
+
+    assert "GOOGLE_CLOUD_PROJECT" in _parse_env(tmp_path / ".env")
+    lineas = content.splitlines()
+    i = next(n for n, linea in enumerate(lineas) if linea.startswith("GOOGLE_API_KEY="))
+    comentario = []
+    for linea in reversed(lineas[:i]):
+        if not linea.startswith("#"):
+            break
+        comentario.append(linea)
+    assert comentario, "`GOOGLE_API_KEY=` ha perdido el comentario que dice de dónde sale"
+    assert not any("Vertex" in linea for linea in comentario), (
+        "`GOOGLE_API_KEY` vuelve a presentarse como la clave de Vertex: es la de AI Studio"
+    )
+    assert "gcloud auth application-default login" in result.stdout
+
+
 _POSIX = pytest.mark.skipif(os.name != "posix", reason="los permisos de fichero sólo se ven en POSIX")
 
 
