@@ -281,7 +281,7 @@ donde `<revision_id>` es el ID de la última migración creada en ese prompt.
 **Si la BD no está arrancada** (error de conexión), detente y pide al usuario que la encienda
 antes de continuar:
 
-> "La base de datos no responde. Arranca Docker Desktop y ejecuta `docker compose up -d db`
+> "La base de datos no responde. Arranca Docker y ejecuta `docker compose up -d db`
 > (o el servicio equivalente), y dime cuando esté lista para aplicar la migración."
 
 Una vez la BD responda, aplica la migración y muestra el resultado de `alembic current`
@@ -370,7 +370,7 @@ Al implementar tests (TDD) o escribir código, DEBES aplicar las siguientes rest
 ## 5. Corpus normativo: clasificación revisable y coste de reindexado
 
 El corpus del asistente normativo se clasifica por **ámbito** y **submaterias** (vocabulario en
-el repositorio del corpus; cómo se carga, en `docs/CARGA_VOCABULARIO.md`), y ese vocabulario **está pendiente de validación
+`normativa_propia/vocabulari/` del repositorio del corpus, que vive fuera de este; cómo se carga, en `docs/CARGA_VOCABULARIO.md`), y ese vocabulario **está pendiente de validación
 por Secretaría General**: va a cambiar. Dos reglas lo mantienen revisable. Violar cualquiera de
 las dos convierte «reclasificar el corpus» en «reindexar el corpus», y a partir de ahí el
 vocabulario deja de revisarse en la práctica.

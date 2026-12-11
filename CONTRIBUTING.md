@@ -261,7 +261,7 @@ Regulado en runtime por `DEPLOY_MODE=cloud|edge|all`. Ver el detalle completo en
 - **Scripts generados por IA**: pasan por el `ScriptSecurityAuditor` (análisis AST) y se ejecutan en el **microservicio `script-sandbox`** (aislado, sin red, sin FS del host, no-root). El servidor no ejecuta código generado in-process.
 - **Datos PII y anonimización**: los servicios edge entregan datos ya anonimizados al `model_factory` antes de cualquier LLM externo. En despliegue Edge, el Vault de identidades no sale del nodo institucional. No aplica al chatbot público de información pública.
 - **Secretos por variable de entorno**: nunca hardcodees claves, DSN ni contraseñas. `DATABASE_URL` (async) y `DATABASE_URL_SYNC` (Alembic) solo desde env. En producción, Secret Manager.
-- **Almacenamiento de ficheros de negocio**: siempre vía `StorageService` (`fsspec`), nunca `open()`/`shutil` directos a disco (rompe Cloud Run y acopla al SO).
+- **Almacenamiento de ficheros de negocio**: siempre vía `StorageService` (`fsspec`), nunca `open()`/`shutil` directos a disco (se pierde al recrear el contenedor y acopla al disco de una máquina).
 
 ---
 

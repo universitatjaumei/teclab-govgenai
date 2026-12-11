@@ -9,7 +9,7 @@
 # | Cerebro (LLM)| Vertex AI / OpenAI/OpenRouter | Ollama (`--profile ollama`) |
 # | Archivos     | GCS / S3                 | SeaweedFS, S3 (este compose)  |
 # | Identidad    | SSO SAML institucional   | login email+contraseña (por defecto) |
-# | Despliegue   | Cloud Run / Terraform    | Docker Compose (este fichero) |
+# | Despliegue   | VM con Compose (deploy/vm/) | Docker Compose (este fichero) |
 
 # Nombre de proyecto explícito y distinto de docker-compose.yml (dev): evita
 # que Compose confunda ambos ficheros como el mismo proyecto y recree/elimine
