@@ -94,7 +94,7 @@ gaps del suite) no bloquean el avance: se anotan y se sigue.
 El agente rompe la autonomía **solo** por estas causas:
 
 1. **Operación de riesgo.** Operación de sistema operativo, borrado fuera de
-   `C:\Users\fabra\Documents\`, o pérdida irreversible de datos/historial. Lo detecta
+   la carpeta Documents del usuario, o pérdida irreversible de datos/historial. Lo detecta
    automáticamente la guarda (§6) y produce un prompt de permiso; el agente no lo fuerza.
 2. **Decisión de criterio.** Ambigüedad del plan que llevaría a productos distintos,
    elección de arquitectura que el plan no cierra, o alcance que excede el bloque. Se
@@ -102,7 +102,7 @@ El agente rompe la autonomía **solo** por estas causas:
 3. **Fallo persistente.** Un RED que no llega a GREEN tras intentos razonables, o una
    suite en rojo por causa no atribuible al prompt. El agente **para y reporta con el
    output real**; no marca el prompt como cerrado ni sigue adelante.
-4. **Prerrequisito externo ausente.** BD apagada, Docker Desktop cerrado, corpus no
+4. **Prerrequisito externo ausente.** BD apagada, Docker parado, corpus no
    entregado, credencial o clave que falta.
 
 **No** son causa de parada:
@@ -184,7 +184,7 @@ El agente **no puede** sin autorización (la guarda lo intercepta):
 - `docker compose down -v`, `docker volume rm`, `docker system prune`.
 - `alembic downgrade base`, `DROP DATABASE`, `TRUNCATE`.
 
-Si Docker Desktop no está arrancado, el agente **para y lo pide** — no intenta arrancarlo
+Si Docker no está arrancado, el agente **para y lo pide** — no intenta arrancarlo
 él (es una operación de sistema).
 
 ---
@@ -204,7 +204,7 @@ Las tres familias que exigen autorización humana:
   firewall, tareas programadas, ACLs, apagado/reinicio, elevación, instalación de
   software, ejecución de código descargado.
 - **B. Borrado fuera de las raíces permitidas** — solo se autoborra dentro de
-  `C:\Users\fabra\Documents\` y del directorio temporal. Cubre rutas absolutas, rutas
+  `%USERPROFILE%\Documents` y del directorio temporal (`-DeleteRoots` lo cambia). Cubre rutas absolutas, rutas
   estilo Unix (`/etc`, `/c/...`) y rutas relativas que escapan con `..`.
 - **C. Pérdida irreversible de datos o historial** — `git push --force`,
   `git filter-branch`, `git clean -xdf`, prune/rm de volúmenes Docker, `DROP DATABASE`,
@@ -213,7 +213,7 @@ Las tres familias que exigen autorización humana:
 **Al cambiar la guarda**, ejecutar sus tests:
 
 ```
-.venv/Scripts/python.exe .claude/hooks/test_guard_operaciones_riesgo.py
+uv run python .claude/hooks/test_guard_operaciones_riesgo.py
 ```
 
 Para desactivar la autonomía temporalmente: `/hooks` y deshabilitar los dos hooks, o

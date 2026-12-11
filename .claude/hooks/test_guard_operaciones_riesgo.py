@@ -2,7 +2,7 @@
 
 Ejecutar con el Python del proyecto:
 
-    .venv/Scripts/python.exe .claude/hooks/test_guard_operaciones_riesgo.py
+    uv run python .claude/hooks/test_guard_operaciones_riesgo.py
 
 No depende de pytest ni del paquete `server`: invoca el script PowerShell por
 subprocess con el mismo JSON que le entrega Claude Code y comprueba la decision.
