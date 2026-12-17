@@ -37,6 +37,12 @@ afirmación relevante lleva una etiqueta que dice cuánto crédito darle:
 La mayoría del marco es **[n=1]**. Se dice desde el principio porque es lo que permite a otro
 equipo decidir qué adoptar tal cual y qué tratar como hipótesis.
 
+**Qué documento rige en este repositorio.** Este documento explica el método y sus razones. Las
+reglas vigentes se enuncian en `AGENTS.md` y el protocolo paso a paso en
+`METODOLOGIA_AGENTICA.md`; de este documento obliga lo que esas reglas citan expresamente. Donde
+este texto resume una regla —sobre todo en §3, §5 y §7— y el resumen difiere de aquellos,
+prevalecen aquellos y lo que se corrige es el resumen.
+
 **Cuatro términos que se usan en todo el documento:**
 
 | Término | Qué significa aquí |
@@ -644,7 +650,9 @@ navegador si el cambio toca la interfaz.
    que el plan no cierra, un alcance que excede el bloque.
 3. **Fallo persistente.** Un test en rojo que no llega a verde. Se para y se reporta **con la
    salida real**.
-4. **Prerrequisito externo ausente.** Base de datos apagada, credencial que falta.
+4. **Prerrequisito externo ausente.** Un servicio que el agente no puede levantar por sí mismo,
+   una credencial que falta. Una base de datos local apagada no lo es mientras pueda levantarse
+   sin intervención humana.
 
 **Y explícitamente no se interrumpe por** desviaciones entre el plan y el código real (se aplica la
 interpretación más fiel, se registra como *desviación documentada* y se sigue), por fallos
@@ -686,7 +694,8 @@ errores que los tests unitarios no ven.
 
 Las **pruebas manuales humanas se reservan** para lo irreducible: credenciales reales, sistemas
 externos que no se pueden simular, juicio sobre la identidad visual, lector de pantalla real, datos
-personales. Y se entregan como un guion ejecutable, no como una lista de deseos.
+personales. Y se entregan como una lista de pasos comprobables, con las órdenes escritas para
+copiarlas, no como una lista de deseos.
 
 No es cosmético. En este proyecto, la verificación en navegador ha encontrado defectos que la suite
 no veía **y que no podía ver**: un error 500 en un inicio de sesión, un flujo que no terminaba
@@ -1037,6 +1046,11 @@ a aportar ese código bajo la licencia del proyecto. Lo comprueba un *workflow*.
 
 **Se exige también al mantenedor**, y no es simetría decorativa: un mantenedor que se exceptúa de
 su propia política la deja sin fuerza.
+
+**La firma es de una persona, no del agente que escribió el código.** La línea certifica
+procedencia, y eso sólo puede certificarlo quien responde de la aportación. De ahí que las
+reglas prohíban añadir a un commit `Co-Authored-By` u otra atribución al agente: la única línea
+de autoría que importa es la de quien firma.
 
 ### 8.3 Issues y la vía para proponer
 
