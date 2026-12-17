@@ -25,7 +25,7 @@ El desarrollo se ejecuta de forma autónoma y secuencial, por bloques. Un bloque
 
 ### Al arrancar
 
-- Lee las *issues* del hito verbatim (`gh issue list --milestone`).
+- Lista las *issues* abiertas con `gh issue list --milestone "<hito>"` y lee el cuerpo de cada una verbatim con `gh issue view <número> --json body --jq .body`.
 - Si alguna sugiere un modelo más capaz que el de la sesión, dilo **una sola vez antes de empezar** (ver «Modelo por prompt»).
 
 ### Modelo por prompt
