@@ -258,7 +258,7 @@ Antes de cerrar cualquier tarea de migración, verifica y ejecuta cada punto:
 
 Cuando un prompt cree o modifique ficheros en `server/migrations/versions/`, **aplica la migración al terminar**, desde `server/`: `uv run alembic upgrade <revision_id>`, donde `<revision_id>` es el ID de la última migración creada en ese prompt. Muestra después el resultado de `alembic current` para confirmar que la revisión ha quedado registrada.
 
-**Si la BD no responde** (error de conexión), levántala con `docker compose up -d postgres` sin preguntar y aplica la migración; el arranque está en `docs/INSTALACION.md` §3. Si Docker no está en marcha, o la BD sigue sin responder, detente y pídelo al usuario (causa 4).
+**Si la BD local no responde** (error de conexión) y Docker está en marcha, levántala con `docker compose up -d postgres` sin preguntar. Espera con un plazo acotado a que acepte conexiones en el host y puerto configurados y sólo entonces reintenta la migración. El arranque está en `docs/INSTALACION.md` §3. Si Docker no está en marcha o vence el plazo sin poder conectar, detente y pídelo al usuario (causa 4).
 
 ### El esquema lo define Alembic, y sólo Alembic (BD.2)
 
