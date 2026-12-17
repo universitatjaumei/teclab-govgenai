@@ -37,6 +37,12 @@ afirmación relevante lleva una etiqueta que dice cuánto crédito darle:
 La mayoría del marco es **[n=1]**. Se dice desde el principio porque es lo que permite a otro
 equipo decidir qué adoptar tal cual y qué tratar como hipótesis.
 
+**Qué documento rige en este repositorio.** Este documento explica el método y sus razones. Las
+reglas vigentes se enuncian en `AGENTS.md` y el protocolo paso a paso en
+`METODOLOGIA_AGENTICA.md`; de este documento obliga lo que esas reglas citan expresamente. Donde
+este texto resume una regla —sobre todo en §3, §5 y §7— y el resumen difiere de aquellos,
+prevalecen aquellos y lo que se corrige es el resumen.
+
 **Cuatro términos que se usan en todo el documento:**
 
 | Término | Qué significa aquí |
@@ -224,7 +230,7 @@ trabajo normal de desarrollo y se aprueba solo. Este criterio es el corazón del
 | Familia | Qué incluye |
 |---|---|
 | **A. Sistema operativo** | Particiones, arranque, servicios, registro, cuentas locales, firewall, tareas programadas, ACL, apagado, elevación, instalación de software, ejecución de código descargado |
-| **B. Borrado fuera de las raíces permitidas** | Cualquier borrado fuera del directorio de trabajo y del temporal |
+| **B. Borrado fuera de las raíces permitidas** | Cualquier borrado fuera de las raíces permitidas: por omisión, la carpeta `Documents` del usuario y el directorio temporal |
 | **C. Pérdida irreversible de datos o de historial** | `git push --force`, poda de volúmenes, `DROP DATABASE`, `git clean -xdf` |
 
 Las tres comparten una propiedad: **no se pueden deshacer con `git revert`**. Lo que se puede
@@ -417,7 +423,8 @@ anterior, y la respuesta depende de la memoria de alguien.
 **El método estándar son las *issues* y los hitos de la forja** —GitHub, GitLab o la que se use—.
 **[Convención]** Cada unidad de trabajo es una *issue*, un bloque es un hito, y el estado no se
 escribe a mano: se lee del propio sistema. Una *issue* está abierta o cerrada, tiene responsable,
-se enlaza con el commit que la resuelve y se cierra sola al mezclar si el commit lo dice. Admite
+se enlaza con el commit que la resuelve y se cierra sola cuando ese commit, si lo declara con
+`Closes #N`, llega a la rama por defecto. Admite
 varios escritores a la vez —personas y agentes—, permite trabajar en paralelo y es lo que ya
 conoce quien llega de fuera. La hoja de ruta pública agrupa los hitos por temas.
 
@@ -482,6 +489,10 @@ orden de peso:
 **El puente entre las dos cosas**: al cerrar un *issue*, el modelo escribe la fila del historial.
 El *issue* dice **qué se pretendía**; la fila dice **qué se aprendió**. Son preguntas distintas,
 y por eso ninguna sustituye a la otra.
+
+**Una *issue* abierta afirma lo que dice su título.** Una *issue* titulada «Ningún contenedor tiene límite de memoria» siguió abierta dos días después de desplegar los techos, y un análisis externo puntuó la disponibilidad sobre ese defecto ya corregido, leyendo #149 y #2. Por eso una *issue* resuelta a medias se retitula por lo que queda.
+
+**Un lock que no corresponde a su manifiesto no da síntomas.** El `uv.lock` de la raíz estuvo 17 días desalineado desde que EXT.3 retiró Docling, visible sólo como un fichero modificado que reaparecía en el árbol. Por eso CI instala con `uv sync --locked`.
 
 ### 4.5 El registro de decisiones (ADR)
 
@@ -640,7 +651,9 @@ navegador si el cambio toca la interfaz.
    que el plan no cierra, un alcance que excede el bloque.
 3. **Fallo persistente.** Un test en rojo que no llega a verde. Se para y se reporta **con la
    salida real**.
-4. **Prerrequisito externo ausente.** Base de datos apagada, credencial que falta.
+4. **Prerrequisito externo ausente.** Un servicio que el agente no puede levantar por sí mismo,
+   una credencial que falta. Una base de datos local apagada no lo es mientras pueda levantarse
+   sin intervención humana.
 
 **Y explícitamente no se interrumpe por** desviaciones entre el plan y el código real (se aplica la
 interpretación más fiel, se registra como *desviación documentada* y se sigue), por fallos
@@ -682,7 +695,8 @@ errores que los tests unitarios no ven.
 
 Las **pruebas manuales humanas se reservan** para lo irreducible: credenciales reales, sistemas
 externos que no se pueden simular, juicio sobre la identidad visual, lector de pantalla real, datos
-personales. Y se entregan como un guion ejecutable, no como una lista de deseos.
+personales. Y se entregan como una lista de pasos comprobables, con las órdenes escritas para
+copiarlas, no como una lista de deseos.
 
 No es cosmético. En este proyecto, la verificación en navegador ha encontrado defectos que la suite
 no veía **y que no podía ver**: un error 500 en un inicio de sesión, un flujo que no terminaba
@@ -1033,6 +1047,11 @@ a aportar ese código bajo la licencia del proyecto. Lo comprueba un *workflow*.
 
 **Se exige también al mantenedor**, y no es simetría decorativa: un mantenedor que se exceptúa de
 su propia política la deja sin fuerza.
+
+**La firma es de una persona, no del agente que escribió el código.** La línea certifica
+procedencia, y eso sólo puede certificarlo quien responde de la aportación. De ahí que las
+reglas prohíban añadir a un commit `Co-Authored-By` u otra atribución al agente: la única línea
+de autoría que importa es la de quien firma.
 
 ### 8.3 Issues y la vía para proponer
 

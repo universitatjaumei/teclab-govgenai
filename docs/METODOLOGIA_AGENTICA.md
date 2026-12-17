@@ -2,6 +2,9 @@
 
 > Regla operativa para agentes de programación. `AGENTS.md` es la fuente dominante;
 > este documento desarrolla en detalle la sección "Ejecución agéntica por bloques".
+> Las reglas se enuncian en `AGENTS.md` y aquí se remite a ellas en lugar de repetirlas: si
+> ambos documentos difieren, rige `AGENTS.md` y lo que se corrige es este. Las razones están en
+> `MARCO_DESARROLLO_AGENTICO.md`.
 > Adoptada el 2026-07-27.
 
 El agente ejecuta los pasos del plan de desarrollo **de forma autónoma y secuencial,
@@ -46,12 +49,16 @@ El usuario escribe algo como *"ejecuta el hito 19"* o *"continúa con el bloque 
 El agente entonces:
 
 1. Localiza el hito y lista sus *issues* abiertas (`gh issue list --milestone "<hito>"`).
-2. Lee **verbatim** el cuerpo de cada *issue* del bloque.
-3. Comprueba el **modelo sugerido** de cada paso del bloque. Si alguno sugiere un modelo
-   más capaz que el de la sesión, lo dice **una sola vez, antes de empezar**, y espera
-   decisión. No vuelve a interrumpir por este motivo dentro del bloque.
+2. Lee **verbatim** el cuerpo de cada *issue* del bloque
+   (`gh issue view <número> --json body --jq .body`).
+3. Comprueba el **modelo sugerido** de cada paso del bloque —la línea `**Modelo sugerido**` del
+   cuerpo de la *issue*; en los prompts de `planificacion/fase1/`, bajo el título—. Si alguno
+   sugiere un modelo más capaz que el de la sesión, lo dice **una sola vez, antes de empezar**,
+   y espera decisión: el modelo lo elige el usuario, por coste y disponibilidad. No vuelve a
+   interrumpir por este motivo dentro del bloque.
 4. Comprueba los prerrequisitos externos del bloque (BD arrancada, corpus entregado,
-   credenciales). Si falta alguno, para antes de empezar.
+   credenciales). Si falta alguno, para antes de empezar. Una BD apagada con Docker en
+   marcha no cuenta como falta: se levanta antes (§5) y sólo si sigue sin responder se para.
 5. Ejecuta el bucle del §2 sobre cada paso, en orden.
 
 ---
@@ -67,25 +74,29 @@ Para cada paso del bloque, en este orden:
 3. **GREEN** — implementación mínima que los pone en verde.
 4. **REFACTOR** — limpieza manteniendo el verde.
 5. **Verificaciones de cierre** (todas las que apliquen al paso):
-   - Suite completa del ámbito tocado en verde (`pytest`, `vitest`, `tsc -b`).
+   - Suite del ámbito tocado en verde (`pytest`, `vitest`, `tsc -b`), con el alcance de la fila
+     «Al cerrar el prompt» de la tabla de tests de `AGENTS.md`.
    - Migración Alembic **aplicada** (`uv run alembic upgrade <rev>` + `alembic current`).
    - Contrato regenerado si cambió la API (`export_openapi` + `npm run generate:api`).
-- Retirada del legacy según el checklist de `AGENTS.md`: se borra del árbol, y el historial de git es la referencia.
-     y `grep -r` de referencias a cero.
+   - Retirada del legacy según el checklist de `AGENTS.md`: el código se borra del árbol —el
+     historial de git es la referencia— y un `grep -r` de referencias devuelve cero.
    - Verificación en navegador si el paso toca UI (§4).
-6. **Actualizar el estado**: el commit lleva `Closes #N` para que la *issue* se cierre al
-   mezclar, y se añade una fila arriba de `planificacion/HISTORIAL.md` con lo que se aprendió.
-   Si el paso queda a medias, la *issue* se retitula por lo que falta y lo hecho va arriba de su
-   cuerpo.
-7. **Commit** — un commit Conventional por paso, con el número de la *issue* en el asunto
-   (p. ej. `fix(#265): una subida sin URL no pisa a otra del mismo nombre`).
-   Sin `Co-Authored-By`. **Sin push a `main`**: empujar a `desarrollo` o a la rama de la
-   *issue* lo decide la persona. El commit por paso es lo que hace reversible un
-   bloque largo: si el paso 5 rompe el 3, hay un punto exacto al que volver.
+6. **Actualizar el estado** con los cuatro puntos de la regla «al cerrar cada paso» de
+   `AGENTS.md` → «Seguimiento del estado del proyecto»: `Closes #N`, retitulado de la *issue* si
+   el paso queda a medias, fila arriba de `planificacion/HISTORIAL.md` y fila de `ROADMAP.md` si
+   un tema cambia de estado. La *issue* no se cierra al mezclar en `desarrollo`: se cierra
+   cuando el código llega a `main`.
+7. **Commit** — uno por paso, con las reglas de `AGENTS.md` → «Commits»
+   (p. ej. `fix(#265): una subida sin URL no pisa a otra del mismo nombre`). Si el árbol de
+   trabajo contiene cambios ajenos al paso, se prepara sólo lo propio: `git add <ruta>` cuando
+   el fichero no contiene cambios ajenos, o `git add -p -- <ruta>` cuando se pueden separar, y se
+   revisa `git diff --cached` antes de preparar el commit y de nuevo antes de confirmarlo. El
+   push no forma parte del paso: lo decide la persona. La razón del commit por paso está en
+   `MARCO_DESARROLLO_AGENTICO.md` §5.2.
 8. **Siguiente paso**, sin informar.
 
-Los fallos **preexistentes** ajenos al paso (ver las *issues* abiertas y la memoria de
-gaps del suite) no bloquean el avance: se anotan y se sigue.
+Los fallos **preexistentes** ajenos al paso —lo son los que cumplen la definición de
+`AGENTS.md` → «Cuándo NO interrumpir»— no bloquean el avance: se anotan y se sigue.
 
 ---
 
@@ -93,16 +104,18 @@ gaps del suite) no bloquean el avance: se anotan y se sigue.
 
 El agente rompe la autonomía **solo** por estas causas:
 
-1. **Operación de riesgo.** Operación de sistema operativo, borrado fuera de
-   la carpeta Documents del usuario, o pérdida irreversible de datos/historial. Lo detecta
-   automáticamente la guarda (§6) y produce un prompt de permiso; el agente no lo fuerza.
+1. **Operación de riesgo.** Una operación de las tres familias del §6 —sistema operativo,
+   borrado fuera de las raíces permitidas, pérdida irreversible de datos o historial— o una de
+   las operaciones de git que enumera la causa 1 de `AGENTS.md`. La guarda (§6), cuando está
+   instalada, la detecta y produce una petición de permiso; el agente no la fuerza ni busca un
+   rodeo, y pide la autorización igualmente cuando nada la intercepta.
 2. **Decisión de criterio.** Ambigüedad del plan que llevaría a productos distintos,
    elección de arquitectura que el plan no cierra, o alcance que excede el bloque. Se
    plantea con `AskUserQuestion`, con opciones y recomendación.
 3. **Fallo persistente.** Un RED que no llega a GREEN tras intentos razonables, o una
    suite en rojo por causa no atribuible al prompt. El agente **para y reporta con el
    output real**; no marca el prompt como cerrado ni sigue adelante.
-4. **Prerrequisito externo ausente.** BD apagada, Docker parado, corpus no
+4. **Prerrequisito externo ausente.** BD que no responde tras `docker compose up -d` (§5), Docker parado, corpus no
    entregado, credencial o clave que falta.
 
 **No** son causa de parada:
@@ -111,7 +124,8 @@ El agente rompe la autonomía **solo** por estas causas:
   fiel al espíritu del prompt, sin inventar infraestructura que no existe ni añadir
   features no pedidas, lo registra como *"Desviación documentada"* en la fila de
   `planificacion/HISTORIAL.md`, y sigue. Todas las desviaciones se resumen en el informe de cierre.
-- Fallos de test preexistentes ya inventariados.
+- Fallos de test preexistentes ya inventariados, con la definición de preexistente de
+  `AGENTS.md` → «Cuándo NO interrumpir».
 - Dudas de estilo, nombres o estructura interna resolubles con las reglas de `AGENTS.md`.
 
 ---
@@ -145,10 +159,16 @@ Reglas duras:
 Se deja para el final del bloque, y **solo** lo imprescindible:
 
 - SSO SAML real contra el IdP institucional y cualquier flujo con credenciales reales.
-- Integración con sistemas externos no simulables (G400, ENI, APIs UJI).
+- Integración con sistemas externos no simulables o no disponibles en local (G400, ENI, APIs UJI).
 - Juicio subjetivo: identidad visual, tipografía, tono del texto institucional.
 - Accesibilidad con lector de pantalla real.
 - Cualquier cosa que implique datos personales reales.
+
+**No necesitan pruebas manuales**: el código exclusivamente backend (tests unitarios y de
+integración, servicios, modelos ORM, workers, migraciones de BD, endpoints de API sin UI
+asociada); las comprobaciones que ya cubren los tests automáticos; la infraestructura, la
+configuración o los scripts sin impacto visual; y todo lo que el agente ya verificó en navegador
+(§4.3).
 
 ### 4.3 La lista es por bloque, no por prompt
 
@@ -184,6 +204,12 @@ El agente **no puede** sin autorización (la guarda lo intercepta):
 - `docker compose down -v`, `docker volume rm`, `docker system prune`.
 - `alembic downgrade base`, `DROP DATABASE`, `TRUNCATE`.
 
+**BD local que no responde.** Con Docker en marcha, el agente la levanta sin preguntar
+(`docker compose up -d postgres`), espera con un plazo acotado a que acepte conexiones en el
+host y el puerto configurados y sólo entonces reintenta lo que estaba haciendo —la migración,
+la suite—. El arranque completo está en `INSTALACION.md` §3. Si vence el plazo sin poder
+conectar, es la causa 4 del §3.
+
 Si Docker no está arrancado, el agente **para y lo pide** — no intenta arrancarlo
 él (es una operación de sistema).
 
@@ -209,6 +235,8 @@ Las tres familias que exigen autorización humana:
 - **C. Pérdida irreversible de datos o historial** — `git push --force`,
   `git filter-branch`, `git clean -xdf`, prune/rm de volúmenes Docker, `DROP DATABASE`,
   `TRUNCATE`, `alembic downgrade base`.
+
+**La guarda es una ayuda, no la regla.** Se engancha en `.claude/settings.local.json`, que no se versiona, así que en una copia nueva puede no estar activa. Las tres familias exigen autorización humana aunque nada las intercepte, y también las operaciones de git que enumera la causa 1 de «Cuándo SÍ interrumpir» en `AGENTS.md`, que es donde se mantiene esa lista.
 
 **Al cambiar la guarda**, ejecutar sus tests:
 
@@ -239,7 +267,8 @@ Al cerrar el bloque, el agente entrega **un solo mensaje** con:
 8. **La especificación** — una línea: qué cambió en `../docs/ESPECIFICACIONES.md`, o **por qué no
    cambió nada**. Un bloque puede no tocarla legítimamente —DOM no cambió ninguna garantía, cambió
    dónde se sirven las cosas— pero decirlo es lo que impide saltárselo en silencio. La regla y sus
-   cinco disparadores están en `AGENTS.md` → «Seguimiento del estado del proyecto»; el aviso
+   cinco disparadores están en `AGENTS.md` → «Seguimiento del estado del proyecto» —dos ejemplos:
+   LANG añadió una capacidad, la §5.2, y USR.8 un invariante, el I10—; el aviso
    importante es que **la madurez la mueve el despliegue, no el cierre del bloque**.
 
 Después del informe, el agente **espera**: el siguiente bloque no arranca solo.
