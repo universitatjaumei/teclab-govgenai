@@ -483,6 +483,10 @@ orden de peso:
 El *issue* dice **qué se pretendía**; la fila dice **qué se aprendió**. Son preguntas distintas,
 y por eso ninguna sustituye a la otra.
 
+**Una *issue* abierta afirma lo que dice su título.** Una *issue* titulada «Ningún contenedor tiene límite de memoria» siguió abierta dos días después de desplegar los techos, y un análisis externo puntuó la disponibilidad sobre ese defecto ya corregido, leyendo #149 y #2. Por eso una *issue* resuelta a medias se retitula por lo que queda.
+
+**Un lock que no corresponde a su manifiesto no da síntomas.** El `uv.lock` de la raíz estuvo 17 días desalineado desde que EXT.3 retiró Docling, visible sólo como un fichero modificado que reaparecía en el árbol. Por eso CI instala con `uv sync --locked`.
+
 ### 4.5 El registro de decisiones (ADR)
 
 Es el formato clásico de *Architecture Decision Record*: qué se decidió, cuándo, por qué, y **qué

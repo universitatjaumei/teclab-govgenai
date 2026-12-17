@@ -102,7 +102,7 @@ El agente rompe la autonomía **solo** por estas causas:
 3. **Fallo persistente.** Un RED que no llega a GREEN tras intentos razonables, o una
    suite en rojo por causa no atribuible al prompt. El agente **para y reporta con el
    output real**; no marca el prompt como cerrado ni sigue adelante.
-4. **Prerrequisito externo ausente.** BD apagada, Docker parado, corpus no
+4. **Prerrequisito externo ausente.** BD que no responde tras `docker compose up -d` (§5), Docker parado, corpus no
    entregado, credencial o clave que falta.
 
 **No** son causa de parada:
@@ -209,6 +209,8 @@ Las tres familias que exigen autorización humana:
 - **C. Pérdida irreversible de datos o historial** — `git push --force`,
   `git filter-branch`, `git clean -xdf`, prune/rm de volúmenes Docker, `DROP DATABASE`,
   `TRUNCATE`, `alembic downgrade base`.
+
+**La guarda es una ayuda, no la regla.** Se engancha en `.claude/settings.local.json`, que no se versiona, así que en una copia nueva puede no estar activa. Las tres familias exigen autorización humana aunque nada las intercepte. En git la exigen además `reset --hard`, `--no-verify`, el borrado de ramas y la reescritura de commits ya empujados.
 
 **Al cambiar la guarda**, ejecutar sus tests:
 
