@@ -230,7 +230,7 @@ trabajo normal de desarrollo y se aprueba solo. Este criterio es el corazón del
 | Familia | Qué incluye |
 |---|---|
 | **A. Sistema operativo** | Particiones, arranque, servicios, registro, cuentas locales, firewall, tareas programadas, ACL, apagado, elevación, instalación de software, ejecución de código descargado |
-| **B. Borrado fuera de las raíces permitidas** | Cualquier borrado fuera del directorio de trabajo y del temporal |
+| **B. Borrado fuera de las raíces permitidas** | Cualquier borrado fuera de las raíces permitidas: por omisión, la carpeta `Documents` del usuario y el directorio temporal |
 | **C. Pérdida irreversible de datos o de historial** | `git push --force`, poda de volúmenes, `DROP DATABASE`, `git clean -xdf` |
 
 Las tres comparten una propiedad: **no se pueden deshacer con `git revert`**. Lo que se puede
@@ -423,7 +423,8 @@ anterior, y la respuesta depende de la memoria de alguien.
 **El método estándar son las *issues* y los hitos de la forja** —GitHub, GitLab o la que se use—.
 **[Convención]** Cada unidad de trabajo es una *issue*, un bloque es un hito, y el estado no se
 escribe a mano: se lee del propio sistema. Una *issue* está abierta o cerrada, tiene responsable,
-se enlaza con el commit que la resuelve y se cierra sola al mezclar si el commit lo dice. Admite
+se enlaza con el commit que la resuelve y se cierra sola cuando ese commit, si lo declara con
+`Closes #N`, llega a la rama por defecto. Admite
 varios escritores a la vez —personas y agentes—, permite trabajar en paralelo y es lo que ya
 conoce quien llega de fuera. La hoja de ruta pública agrupa los hitos por temas.
 
