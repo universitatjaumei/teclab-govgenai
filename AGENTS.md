@@ -197,6 +197,40 @@ Si no se usa ahora, no existe.
 
 ---
 
+## Redacción de la documentación
+
+**La documentación se redacta en registro impersonal.** Rige para todo texto que lea una persona
+que llega al proyecto: `docs/`, `README.md`, `CONTRIBUTING.md`, `ROADMAP.md`, las plantillas de
+*issue* y de *pull request*, las propias *issues* y *pull requests* con sus comentarios, los
+mensajes de commit y los comentarios y docstrings del código.
+
+En las *issues*, las *pull requests*, sus comentarios y los mensajes de commit, la regla vincula
+a los agentes; las personas escriben en el registro que prefieran. En los ficheros del
+repositorio vincula a todos.
+
+- **Sin segunda persona**: ni tuteo («tienes», «ejecuta», «tu `.env`») ni *usted*. Se usa la
+  pasiva refleja («se genera», «se ejecuta»), el infinitivo para las instrucciones («Ejecutar
+  `uv sync` desde `server/`») y fórmulas como «hay que», «debe» o «conviene».
+- **Sin coloquialismos ni anécdotas**: «cuesta una tarde» o «murió exactamente ahí» se sustituyen
+  por la causa técnica y el síntoma observable (el mensaje de error, el comando que falla).
+- **Un solo registro en cada documento**: no se alterna entre impersonal y segunda persona.
+- **En las *issues*, las *pull requests* y los commits, los agentes nombran a las personas por su
+  *username* de GitHub, no por su nombre**: se escribe el *username*, no el nombre y apellidos de
+  quien lo usa. El *username* identifica sin ambigüedad, no cambia con la grafía ni con el orden
+  de los apellidos y permite localizar a la persona. Se escribe sin `@`, que notifica: sólo se
+  antepone cuando se quiere avisar. La línea `Signed-off-by` del commit no se toca: lleva el nombre
+  del autor porque así lo exige el DCO. Y los nombres que otra persona haya escrito en un texto
+  suyo no se sustituyen por iniciativa propia, salvo que se pida.
+
+**Quedan fuera** este fichero y `CLAUDE.md`, que son instrucciones dirigidas a agentes y van en
+imperativo, y los textos de la interfaz, que se rigen por el i18n del frontend.
+
+**La regla se aplica a lo que se escribe o se modifica.** Reescribir en bloque lo ya publicado va
+en una *issue* propia, no se arrastra dentro de otro cambio: mezclarlo con un arreglo de fondo
+vuelve la revisión ilegible.
+
+---
+
 ## Estructura de módulos y dónde vive cada cosa
 
 ```
