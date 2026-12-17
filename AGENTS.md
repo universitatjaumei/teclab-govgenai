@@ -66,7 +66,7 @@ RED → GREEN → REFACTOR → verificaciones de cierre → actualizar el estado
 
 CI y DCO sí corren en `desarrollo`. **`deploy.yml` no lleva esa rama**, y no se le añade: si alguna vez aparece ahí, desaparece la separación.
 
-**Una rama por *issue* también vale, y es lo aconsejable cuando escribe más de una persona.** Sale de `desarrollo`, lleva el número en el nombre (`401-dependencias`) y vuelve a `desarrollo` por *pull request*, nunca a `main`. CI y DCO ya corren en las PR contra `desarrollo`, así que no hay nada que configurar. Un `Closes #N` en esa PR no cierra la *issue* al mezclarla: GitHub sólo lo aplica en la rama por defecto, y se cierra cuando el código llega a `main`, igual que lo que se empuja directamente.
+**Una rama por *issue* también vale, y es lo aconsejable cuando escribe más de una persona.** Sale de `desarrollo`, lleva el número en el nombre (`401-dependencias`) y vuelve a `desarrollo` por *pull request*, nunca a `main`. CI y DCO ya corren en las PR contra `desarrollo`, así que no hay nada que configurar. Para que la *issue* se cierre al llegar a `main`, `Closes #N` debe figurar en un commit que llegue a esa rama o en el cuerpo de la PR hacia `main`; dejarlo sólo en la PR hacia `desarrollo` no basta.
 
 **Una *issue* no se cierra a mano**, tampoco con `gh issue close`: se cierra sola, por su `Closes #N`, cuando el código llega a `main`.
 
