@@ -51,7 +51,8 @@ El agente entonces:
    más capaz que el de la sesión, lo dice **una sola vez, antes de empezar**, y espera
    decisión. No vuelve a interrumpir por este motivo dentro del bloque.
 4. Comprueba los prerrequisitos externos del bloque (BD arrancada, corpus entregado,
-   credenciales). Si falta alguno, para antes de empezar.
+   credenciales). Si falta alguno, para antes de empezar. Una BD apagada con Docker en
+   marcha no cuenta como falta: se levanta antes (§5) y sólo si sigue sin responder se para.
 5. Ejecuta el bucle del §2 sobre cada paso, en orden.
 
 ---
