@@ -37,12 +37,15 @@ def bash_del_proyecto() -> str:
     if escape:
         if not Path(escape).is_file():
             raise RuntimeError(f"GOVGENAI_BASH apunta a un fichero que no existe: {escape}")
-        return escape
+        return str(Path(escape).resolve())
 
     if sys.platform == "win32":
-        salida = subprocess.run(
-            ["git", "--exec-path"], capture_output=True, text=True, timeout=30, check=False
-        ).stdout.strip()
+        try:
+            salida = subprocess.run(
+                ["git", "--exec-path"], capture_output=True, text=True, timeout=30, check=False
+            ).stdout.strip()
+        except FileNotFoundError as exc:
+            raise RuntimeError(f"no se encontró Git: {_AYUDA}") from exc
         bash = Path(salida).parents[2] / "bin" / "bash.exe" if salida else None
         if bash is None or not bash.is_file():
             raise RuntimeError(f"no se encontró el bash de Git: {_AYUDA}")
