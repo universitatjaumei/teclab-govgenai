@@ -1,0 +1,75 @@
+# Marca con `en desarrollo` las issues que una PR arregla y que siguen abiertas.
+#
+# Una issue con `Closes #N` sólo se cierra al llegar el código a `main`. Entre la mezcla en
+# `desarrollo` y la de `main` queda abierta aunque ya esté arreglada, y la lista de issues
+# abiertas no distingue eso de lo que falta por hacer. Esta etiqueta lo distingue:
+# `is:open label:"en desarrollo"` es lo arreglado a la espera de `main`, y
+# `is:open -label:"en desarrollo"` lo que falta.
+#
+# Qué etiqueta: las que los commits o el cuerpo de la PR cierran con `Closes`, `Fixes` o
+# `Resolves`, que son las palabras que GitHub entiende. **`Parte de #N` no etiqueta**: esa issue
+# se avanza sin terminarla, y marcarla como arreglada sería decir lo contrario de lo que pasa.
+#
+# Qué NO hace: no quita la etiqueta ni cierra nada. Al llegar el código a `main` la issue se cierra
+# sola, y una issue cerrada ya no aparece en el filtro de abiertas.
+#
+# Permisos: la raíz sólo lee (`test_aper8`), y `issues: write` se concede únicamente al job, que
+# es lo que necesita `gh issue edit --add-label`. El texto de la PR llega por variable de entorno
+# y no se interpola en el guion, porque el cuerpo de una PR lo escribe quien la abre.
+#
+# `pull_request` y no `pull_request_target`: en una PR desde un fork el token es de sólo lectura
+# y el job falla sin etiquetar, que es el lado seguro. Con el repositorio privado, las PR son de
+# dentro.
+name: Etiquetas
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [desarrollo]
+
+permissions:
+  contents: read
+
+jobs:
+  en-desarrollo:
+    name: Las issues arregladas se marcan «en desarrollo»
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Etiquetar las issues que esta PR cierra
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMERO: ${{ github.event.pull_request.number }}
+          CUERPO: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+
+          # Mensajes de los commits de la PR, más su cuerpo: GitHub acepta la palabra de cierre
+          # en cualquiera de los dos. `--paginate` para no truncar en 30 commits.
+          MENSAJES="$(gh api --paginate "repos/$REPO/pulls/$NUMERO/commits" --jq '.[].commit.message')"
+          TODO="$MENSAJES
+          $CUERPO"
+
+          CIERRAN="$(printf '%s' "$TODO" \
+            | grep -oiE '\b(clos(e|es|ed)|fix(es|ed)?|resolv(e|es|ed)):?[[:space:]]+#[0-9]+' \
+            | grep -oE '[0-9]+' | sort -un || true)"
+
+          if [ -z "$CIERRAN" ]; then
+            echo "Ninguna issue con palabra de cierre en la PR #$NUMERO."
+            exit 0
+          fi
+
+          for n in $CIERRAN; do
+            estado="$(gh issue view "$n" --repo "$REPO" --json state --jq .state 2>/dev/null || echo DESCONOCIDA)"
+            if [ "$estado" != "OPEN" ]; then
+              echo "#$n: $estado, no se etiqueta."
+              continue
+            fi
+            gh issue edit "$n" --repo "$REPO" --add-label "en desarrollo"
+            echo "#$n: etiquetada «en desarrollo»."
+          done
