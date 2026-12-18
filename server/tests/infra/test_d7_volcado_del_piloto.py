@@ -19,16 +19,16 @@ Tres invariantes, y el orden importa:
 
 from __future__ import annotations
 
+from server.tests.entorno import bash_del_proyecto
+
 import os
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[3]
 VOLCADO = RAIZ / "scripts" / "volcado_piloto.sh"
 
-_BASH = shutil.which("bash") or "bash"
 
 #: Tablas que son catálogo de PLATAFORMA y no cuelgan de ninguna organización, así que su
 #: filtro no puede mencionarla. Se enumeran para que la excepción sea una decisión escrita y no
@@ -85,7 +85,7 @@ def _tablas(nombre: str) -> dict[str, str]:
 
 def _run(*args: str, env: dict[str, str] | None = None):
     return subprocess.run(
-        [_BASH, str(VOLCADO), *args],
+        [bash_del_proyecto(), str(VOLCADO), *args],
         cwd=RAIZ, capture_output=True, text=True, timeout=60,
         env={**os.environ, **(env or {})},
         check=False,
@@ -361,7 +361,7 @@ def test_la_conexion_no_esta_cableada() -> None:
 
 
 def test_el_plan_en_seco_enumera_las_dos_listas_y_no_toca_la_base() -> None:
-    solo_bash = str(Path(_BASH).parent)
+    solo_bash = str(Path(bash_del_proyecto()).parent)
     resultado = _run("--organizacion", "5d0c6a7e-3b1f-4c2a-9e8d-1a2b3c4d5e6f", "--salida", "x.sql",
                      "--dry-run", env={"PATH": solo_bash, "DATABASE_URL_SYNC": ""})
     assert resultado.returncode == 0, resultado.stderr

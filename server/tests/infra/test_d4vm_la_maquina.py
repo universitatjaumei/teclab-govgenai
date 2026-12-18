@@ -20,9 +20,10 @@ Lo que estos tests vigilan es lo que se rompe sin ruido:
 
 from __future__ import annotations
 
+from server.tests.entorno import bash_del_proyecto
+
 import os
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -34,7 +35,6 @@ UNIDAD = VM / "govgenai.service"
 STARTUP = VM / "startup.sh"
 PROVISION = RAIZ / "scripts" / "gcp_provision_vm.sh"
 
-_BASH = shutil.which("bash") or "bash"
 
 
 def _texto(ruta: Path) -> str:
@@ -295,9 +295,9 @@ def test_la_maquina_usa_cuenta_propia_y_no_la_de_por_defecto_de_compute() -> Non
     texto = _texto(PROVISION)
     assert "--service-account=" in texto
     # El correo se compone en el guion, así que se comprueba en su plan y no como literal.
-    solo_bash = str(Path(_BASH).parent)
+    solo_bash = str(Path(bash_del_proyecto()).parent)
     seco = subprocess.run(
-        [_BASH, str(PROVISION), "--project", "proyecto-de-prueba", "--dry-run"],
+        [bash_del_proyecto(), str(PROVISION), "--project", "proyecto-de-prueba", "--dry-run"],
         cwd=RAIZ, capture_output=True, text=True, timeout=60,
         env={**os.environ, "PATH": solo_bash},
         check=False,
@@ -381,15 +381,15 @@ def test_el_tipo_de_maquina_no_se_puede_sobrescribir_a_uno_sin_medir() -> None:
 
 def test_el_aprovisionamiento_exige_proyecto_y_su_plan_en_seco_no_toca_nada() -> None:
     sin_proyecto = subprocess.run(
-        [_BASH, str(PROVISION), "--dry-run"],
+        [bash_del_proyecto(), str(PROVISION), "--dry-run"],
         cwd=RAIZ, capture_output=True, text=True, timeout=60,
         check=False,
     )
     assert sin_proyecto.returncode == 2, "Sin --project tiene que negarse."
 
-    solo_bash = str(Path(_BASH).parent)
+    solo_bash = str(Path(bash_del_proyecto()).parent)
     seco = subprocess.run(
-        [_BASH, str(PROVISION), "--project", "proyecto-de-prueba", "--dry-run"],
+        [bash_del_proyecto(), str(PROVISION), "--project", "proyecto-de-prueba", "--dry-run"],
         cwd=RAIZ, capture_output=True, text=True, timeout=60,
         env={**os.environ, "PATH": solo_bash},
         check=False,

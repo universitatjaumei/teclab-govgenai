@@ -29,6 +29,8 @@ explicando por qué era seguro.
 
 from __future__ import annotations
 
+from server.tests.entorno import bash_del_proyecto
+
 import os
 import re
 import shutil
@@ -78,7 +80,7 @@ def _commit(repo: Path, fichero: str, correo: str, mensaje: str) -> None:
 @pytest.fixture(scope="module")
 def veredictos(tmp_path_factory: pytest.TempPathFactory) -> dict[str, tuple[int, str]]:
     """Ejecuta el guion real una vez por caso y devuelve (código de salida, salida)."""
-    if shutil.which("git") is None or shutil.which("bash") is None:  # pragma: no cover
+    if shutil.which("git") is None:  # pragma: no cover
         pytest.skip("hacen falta git y bash")
 
     repo = tmp_path_factory.mktemp("repo")
@@ -107,7 +109,7 @@ def veredictos(tmp_path_factory: pytest.TempPathFactory) -> dict[str, tuple[int,
         _commit(repo, f"{rotulo.replace(' ', '_')}.txt", correo, mensaje)
         entorno = dict(os.environ, BASE=base, HEAD="HEAD")
         hecho = subprocess.run(
-            ["bash", guion.as_posix()], cwd=repo, env=entorno,
+            [bash_del_proyecto(), guion.as_posix()], cwd=repo, env=entorno,
             capture_output=True, text=True, timeout=120,
             check=False,
         )

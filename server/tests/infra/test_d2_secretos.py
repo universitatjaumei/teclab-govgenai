@@ -21,9 +21,10 @@ Se ejercen con `--dry-run`, sin tocar la nube. Necesitan `bash` de verdad, como
 
 from __future__ import annotations
 
+from server.tests.entorno import bash_del_proyecto
+
 import os
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -32,7 +33,6 @@ INVENTARIO = RAIZ / "scripts" / "lib" / "secretos.tsv"
 CREAR = RAIZ / "scripts" / "gcp_create_secrets.sh"
 BAJAR = RAIZ / "scripts" / "vm_fetch_secrets.sh"
 
-_BASH = shutil.which("bash") or "bash"
 
 _ORIGENES = frozenset({"generado", "derivado", "humano"})
 
@@ -50,7 +50,7 @@ def _entradas() -> list[tuple[str, str, str, str]]:
 
 def _run(guion: Path, *args: str, env: dict[str, str] | None = None):
     return subprocess.run(
-        [_BASH, str(guion), *args],
+        [bash_del_proyecto(), str(guion), *args],
         cwd=RAIZ,
         capture_output=True,
         text=True,
@@ -230,7 +230,7 @@ def test_los_dos_guiones_exigen_el_proyecto() -> None:
 
 
 def test_dry_run_no_llama_a_gcloud() -> None:
-    solo_bash = str(Path(_BASH).parent)
+    solo_bash = str(Path(bash_del_proyecto()).parent)
     for guion in (CREAR, BAJAR):
         resultado = _run(guion, "--project", "proyecto-de-prueba", "--dry-run",
                          env={"PATH": solo_bash})

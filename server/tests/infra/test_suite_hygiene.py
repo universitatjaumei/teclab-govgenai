@@ -20,6 +20,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 TESTS = Path(__file__).resolve().parent.parent
 SERVER = TESTS.parent
 
@@ -249,3 +251,78 @@ def test_should_have_no_test_building_an_engine_from_the_environment_dsn():
         "del desarrollador—; pide la fixture `db_url`, que da una base desechable:\n  "
         + "\n  ".join(infractores)
     )
+
+
+# ──────── #423: ningún test depende del equipo en que se ejecuta ────────
+
+#: `["bash"` y `which("bash")` resuelven, en Windows, al lanzador de WSL de `System32`, que no ve
+#: las rutas `C:/…`. Todo guion se lanza con `bash_del_proyecto()`. **Sólo estas dos formas**: un
+#: `"bash"` suelto aparece con motivo en otros sitios (p. ej. la lista de ejecutables de
+#: `test_dep8…`) y un guardarraíl con falsos positivos se acaba desactivando.
+_BASH_A_PELO = re.compile(r"""\[\s*["']bash["']|which\(\s*["']bash["']\s*\)""")
+_AYUDANTE_DE_BASH = {"tests/entorno.py", "tests/test_entorno.py", "tests/infra/test_suite_hygiene.py"}
+
+
+def test_should_launch_every_script_through_bash_del_proyecto():
+    infractores = []
+    for path in _ficheros_de_test():
+        relativa = path.relative_to(SERVER).as_posix()
+        if relativa in _AYUDANTE_DE_BASH:
+            continue
+        texto = path.read_text(encoding="utf-8", errors="replace")
+        for m in _BASH_A_PELO.finditer(texto):
+            linea = texto[: m.start()].count("\n") + 1
+            infractores.append(f"{relativa}:{linea}: {m.group(0)}")
+    assert infractores == [], (
+        "`bash` a pelo: en Windows resuelve al de WSL (System32). Usa "
+        "`from server.tests.entorno import bash_del_proyecto`:\n  " + "\n  ".join(infractores)
+    )
+
+
+#: Un DSN con usuario y contraseña escrito en un test falla en cuanto `generate_env.sh` pone una
+#: contraseña aleatoria, es decir, siempre que se sigue la instalación. Los tests piden la fixture
+#: `db_url`. Las excepciones son **el valor por omisión de `getenv`** (o un relleno que no conecta), que sólo se usa si la
+#: variable no está definida y coincide con el que define CI; añadir otra obliga a justificarla aquí.
+_DSN_CON_CREDENCIALES = re.compile(r"postgresql(?:\+\w+)?://\w+:\w+@localhost")
+_DSN_POR_OMISION_PERMITIDO = {
+    "tests/conftest.py",
+    "tests/api/test_migration_rename.py",
+    "tests/infra/test_bootstrap_seed.py",
+    "tests/modules/agents_hub/e2e/test_db_isolation.py",
+    # `setdefault` con un DSN de relleno (`x:x`) para que importar la app no conecte a ninguna parte.
+    "tests/test_openapi_export.py",
+}
+
+
+def test_should_not_hardcode_a_database_dsn_in_tests():
+    infractores = []
+    for path in _ficheros_de_test():
+        relativa = path.relative_to(SERVER).as_posix()
+        if relativa in _DSN_POR_OMISION_PERMITIDO:
+            continue
+        texto = path.read_text(encoding="utf-8", errors="replace")
+        for m in _DSN_CON_CREDENCIALES.finditer(texto):
+            linea = texto[: m.start()].count("\n") + 1
+            infractores.append(f"{relativa}:{linea}")
+    assert infractores == [], (
+        "DSN con credenciales escrito a mano; pide la fixture `db_url`:\n  "
+        + "\n  ".join(infractores)
+    )
+
+
+#: Rutas de un equipo concreto en la configuración compartida de los agentes. Se quitan en la issue
+#: del entorno declarado (#424); hasta entonces el test está marcado `xfail` (estricto: si ese
+#: trabajo llega, el `xfail` falla y obliga a retirar esta marca). Se acota a este fichero a
+#: propósito: `C:/Users/fabra` aparece con motivo como dato de prueba de los auditores de rutas.
+_RUTA_DE_UN_EQUIPO = re.compile(r"Program Files|C:[/\\]{1,2}Users[/\\]")
+
+
+@pytest.mark.xfail(strict=True, reason="#424 quita las rutas de equipo de .claude/settings.json")
+def test_should_not_carry_machine_paths_in_claude_settings():
+    settings = SERVER.parent / ".claude" / "settings.json"
+    infractores = [
+        f"línea {n}: {linea.strip()}"
+        for n, linea in enumerate(settings.read_text(encoding="utf-8").splitlines(), 1)
+        if _RUTA_DE_UN_EQUIPO.search(linea)
+    ]
+    assert infractores == [], "rutas de un equipo en .claude/settings.json:\n  " + "\n  ".join(infractores)

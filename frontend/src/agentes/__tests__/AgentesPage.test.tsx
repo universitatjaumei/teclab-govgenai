@@ -36,6 +36,17 @@ vi.mock('@/shared/organizacion/useOrganizacionElegida', () => ({
   useOrganizacionElegida: () => ({ organizaciones: [], elegida: organizacion.elegida, elegir: vi.fn(), hayVarias: false }),
 }))
 
+// La dirección de la plataforma sale de `apiBaseUrl`, una constante de módulo que se fija al importar:
+// `vi.stubEnv('VITE_API_URL', …)` llegaría tarde, y el test dependería de si el equipo tiene un
+// `frontend/.env` (la instalación lo genera). Se fija aquí, con el valor que cada test necesita.
+const plataforma = { apiBaseUrl: '' }
+vi.mock('@/shared/api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/api/client')>()),
+  get apiBaseUrl() {
+    return plataforma.apiBaseUrl
+  },
+}))
+
 vi.mock('@/shared/api/generated/agentes/agentes', () => ({
   useListarApiV1AgentesGet: vi.fn(),
   usePublicarApiV1AgentesPost: vi.fn(),
@@ -458,9 +469,17 @@ describe('#174 — el índice se mantiene solo', () => {
   })
 
   it('la actualización automática da el identificador del agente y la dirección de la plataforma', () => {
+    plataforma.apiBaseUrl = 'https://plataforma.example.org'
     montar([agente({}, { acciones_permitidas: ['cargar_indice'] })])
     fireEvent.click(screen.getByRole('button', { name: 'Actualización del índice' }))
     expect(screen.getByTestId('agente-id')).toHaveTextContent('a1')
+    expect(screen.getByTestId('plataforma-url')).toHaveTextContent('https://plataforma.example.org')
+  })
+
+  it('sin dirección configurada, la de la plataforma es la del propio origen', () => {
+    plataforma.apiBaseUrl = ''
+    montar([agente({}, { acciones_permitidas: ['cargar_indice'] })])
+    fireEvent.click(screen.getByRole('button', { name: 'Actualización del índice' }))
     expect(screen.getByTestId('plataforma-url')).toHaveTextContent(window.location.origin)
   })
 

@@ -30,10 +30,11 @@ que es el sitio donde el defecto vivía.
 
 from __future__ import annotations
 
+from server.tests.entorno import bash_del_proyecto
+
 import json
 import os
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -76,9 +77,6 @@ def _construir(tmp_path: Path, extras: str) -> list[list[str]]:
     Las expresiones `${{ ... }}` se sustituyen: la del interruptor por el valor que se prueba, y
     las demás por un relleno, porque lo que se mide aquí es cómo se parten los argumentos.
     """
-    if shutil.which("bash") is None:  # pragma: no cover - depende de la máquina
-        pytest.skip("hace falta bash; en Windows, Git Bash")
-
     bloque = _bloque_de_construccion()
     bloque = bloque.replace("${{ vars.GOVGENAI_EXTRAS_APP }}", extras)
     bloque = re.sub(r"\$\{\{[^}]*\}\}", "relleno", bloque)
@@ -108,7 +106,7 @@ def _construir(tmp_path: Path, extras: str) -> list[list[str]]:
     entorno["GITHUB_OUTPUT"] = (tmp_path / "salida.txt").as_posix()
 
     resultado = subprocess.run(
-        ["bash", guion.as_posix()],
+        [bash_del_proyecto(), guion.as_posix()],
         capture_output=True, text=True, env=entorno, cwd=tmp_path, timeout=120,
         check=False,
     )
