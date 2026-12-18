@@ -56,7 +56,7 @@ jobs:
           $CUERPO"
 
           CIERRAN="$(printf '%s' "$TODO" \
-            | grep -oiE '(clos(e|es|ed)|fix(es|ed)?|resolv(e|es|ed))[[:space:]]+#[0-9]+' \
+            | grep -oiE '\b(clos(e|es|ed)|fix(es|ed)?|resolv(e|es|ed)):?[[:space:]]+#[0-9]+' \
             | grep -oE '[0-9]+' | sort -un || true)"
 
           if [ -z "$CIERRAN" ]; then
