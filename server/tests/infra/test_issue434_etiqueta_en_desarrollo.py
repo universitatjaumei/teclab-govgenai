@@ -51,8 +51,11 @@ def test_should_declare_read_only_root_and_write_issues_only_in_the_job() -> Non
 def test_should_label_closing_keywords_and_not_parte_de() -> None:
     guion = _guion().lower()
     assert "en desarrollo" in guion
-    assert "clos" in guion and "resolv" in guion
-    assert "parte de" not in guion, "una issue parcial no está arreglada: no se etiqueta"
+    assert "clos" in guion
+    assert "resolv" in guion
+    assert "parte de" not in guion, (
+        "una issue parcial no está arreglada: no se etiqueta"
+    )
 
 
 def test_should_not_interpolate_pr_text_into_the_script() -> None:
