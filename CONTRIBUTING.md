@@ -119,6 +119,7 @@ además que para las personas no ha cambiado nada.
 | [`SECURITY.md`](SECURITY.md) | Cómo comunicar un fallo de seguridad **en privado**. No abras un issue público para algo explotable: lo convierte en instrucciones para quien todavía no ha actualizado. |
 | [`.github/CODEOWNERS`](.github/CODEOWNERS) | A quién se le **pide** revisión automáticamente: el núcleo, la frontera entre organizaciones, las migraciones y los guardarraíles. Romper cualquiera de esos afecta a todos los despliegues a la vez. Pedirla no es exigirla — ver «Cómo está protegida `main`» aquí debajo. |
 | [`DCO`](DCO) | El certificado de origen, explicado más arriba. |
+| [`.github/workflows/etiquetas.yml`](.github/workflows/etiquetas.yml) | Marca con `en desarrollo` las *issues* que una PR mezclada en `desarrollo` cierra con `Closes`, `Fixes` o `Resolves`. Una *issue* sigue abierta hasta que el código llega a `main`, y el filtro `is:open label:"en desarrollo"` lista lo arreglado a la espera de esa mezcla, y `is:open -label:"en desarrollo"` lo que falta. `Parte de #N` no etiqueta. |
 
 ### Cómo está protegida `main`
 
