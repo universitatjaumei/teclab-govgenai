@@ -31,8 +31,9 @@ vea.
 
 from __future__ import annotations
 
+from server.tests.entorno import bash_del_proyecto
+
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -45,7 +46,6 @@ PLANTILLA = VM / "sites.d" / "dominio.caddy.tpl"
 FETCH_TLS = RAIZ / "scripts" / "vm_fetch_tls.sh"
 INVENTARIO = RAIZ / "scripts" / "lib" / "secretos.tsv"
 
-_BASH = shutil.which("bash") or "bash"
 
 DOMINIO = "normativa.uji.es"
 
@@ -136,13 +136,13 @@ def test_el_guion_de_tls_no_instala_el_sitio_sin_certificado() -> None:
 
 def test_el_guion_de_tls_pasa_su_propia_comprobacion_de_sintaxis() -> None:
     assert FETCH_TLS.is_file()
-    r = subprocess.run([_BASH, "-n", str(FETCH_TLS)], capture_output=True, text=True, check=False)
+    r = subprocess.run([bash_del_proyecto(), "-n", str(FETCH_TLS)], capture_output=True, text=True, check=False)
     assert r.returncode == 0, f"Error de sintaxis en vm_fetch_tls.sh: {r.stderr}"
 
 
 def test_el_guion_de_tls_corre_en_seco_sin_llamar_a_gcloud() -> None:
     r = subprocess.run(
-        [_BASH, str(FETCH_TLS), "--project", "proyecto-de-prueba", "--host", DOMINIO,
+        [bash_del_proyecto(), str(FETCH_TLS), "--project", "proyecto-de-prueba", "--host", DOMINIO,
          "--dry-run"],
         capture_output=True, text=True,
         check=False,

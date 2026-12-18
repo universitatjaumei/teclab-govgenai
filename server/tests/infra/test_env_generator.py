@@ -5,6 +5,8 @@ no toca el .env real del repo. No requiere Docker ni servicios levantados.
 """
 from __future__ import annotations
 
+from server.tests.entorno import bash_del_proyecto
+
 import os
 import re
 import subprocess
@@ -25,7 +27,7 @@ def _run(*args: str) -> subprocess.CompletedProcess:
     # informa de nada y estropea cualquier comparación de la suite. Un cuelgue real sigue
     # fallando con este margen.
     return subprocess.run(
-        ["bash", str(_SCRIPT), *args],
+        [bash_del_proyecto(), str(_SCRIPT), *args],
         cwd=_ROOT,
         capture_output=True,
         text=True,

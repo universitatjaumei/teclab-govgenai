@@ -20,8 +20,9 @@ Lo que estos tests fijan es lo que se rompe **sin ruido**:
 
 from __future__ import annotations
 
+from server.tests.entorno import bash_del_proyecto
+
 import os
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -31,7 +32,6 @@ STARTUP = RAIZ / "deploy" / "vm" / "startup.sh"
 RUNBOOK = RAIZ / "docs" / "RUNBOOK_REINGESTA.md"
 WIDGET = RAIZ / "docs" / "WIDGET_INCRUSTACION.md"
 
-_BASH = shutil.which("bash") or "bash"
 
 
 def _texto(ruta: Path) -> str:
@@ -41,7 +41,7 @@ def _texto(ruta: Path) -> str:
 
 def _run(*args: str, env: dict[str, str] | None = None):
     return subprocess.run(
-        [_BASH, str(VIGILANCIA), *args],
+        [bash_del_proyecto(), str(VIGILANCIA), *args],
         cwd=RAIZ, capture_output=True, text=True, timeout=60,
         env={**os.environ, **(env or {})},
         check=False,
@@ -149,7 +149,7 @@ def test_el_guion_no_depende_de_python() -> None:
 
 
 def test_dry_run_no_llama_a_ninguna_api() -> None:
-    solo_bash = str(Path(_BASH).parent)
+    solo_bash = str(Path(bash_del_proyecto()).parent)
     resultado = _run("--project", "p", "--host", "h", "--email", "a@b.c", "--dry-run",
                      env={"PATH": solo_bash})
     assert resultado.returncode == 0, resultado.stderr

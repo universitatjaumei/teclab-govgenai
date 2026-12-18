@@ -10,8 +10,9 @@ el falso apunta cada argumento que recibe y contesta lo que el caso necesita.
 """
 from __future__ import annotations
 
+from server.tests.entorno import bash_del_proyecto
+
 import os
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -19,7 +20,6 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[3]
 VIGILANCIA = RAIZ / "scripts" / "gcp_provision_vigilancia.sh"
-_BASH = shutil.which("bash") or "bash"
 TOKEN = "tok-secreto-que-no-se-ve"
 
 _GCLOUD = f"""#!/usr/bin/env bash
@@ -73,7 +73,13 @@ def _run(falsos: Path, *, correo="a+b@uji.es", codigo="200", respuesta='{"name":
         "RESPUESTA_POST": respuesta,
     }
     resultado = subprocess.run(
-        [_BASH, str(VIGILANCIA), "--project", "p", "--host", "h.example", "--email", correo],
+        # Los falsos se anteponen al PATH **dentro** de bash: el lanzador de Git for Windows pone
+        # `/ucrt64/bin` por delante del PATH heredado y el `curl` de verdad ganaría a los falsos.
+        [
+            bash_del_proyecto(), "-c",
+            'p=$(cygpath -u "$1" 2>/dev/null || printf %s "$1"); shift; PATH="$p:$PATH" exec "$BASH" "$@"',
+            "_", str(falsos), str(VIGILANCIA), "--project", "p", "--host", "h.example", "--email", correo,
+        ],
         cwd=RAIZ, capture_output=True, text=True, timeout=60, env=entorno,
         check=False,
     )

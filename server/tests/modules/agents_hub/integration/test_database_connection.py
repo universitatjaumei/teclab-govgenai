@@ -1,30 +1,32 @@
-"""Prompt 2.2 — Tests de conexión a BD (TDD - RED → GREEN)."""
+"""Prompt 2.2 — Tests de conexión a BD (TDD - RED → GREEN).
+
+Sobre la fixture `db_url` (base desechable, con el DSN de la instalación): un DSN escrito a mano
+falla en cuanto `generate_env.sh` pone una contraseña aleatoria (#423).
+"""
 import pytest
 from sqlalchemy import text
-
-DB_URL = "postgresql+asyncpg://govgenai:govgenai_dev@localhost:5432/govgenai"
 
 
 class TestAsyncDatabaseConnection:
 
     @pytest.mark.asyncio
-    async def test_async_engine_creates_connection(self) -> None:
+    async def test_async_engine_creates_connection(self, db_url: str) -> None:
         from server.app.modules.agents_hub.database.connection import create_async_engine
 
-        engine = create_async_engine(DB_URL)
+        engine = create_async_engine(db_url)
         async with engine.connect() as conn:
             result = await conn.execute(text("SELECT 1"))
             assert result.scalar() == 1
         await engine.dispose()
 
     @pytest.mark.asyncio
-    async def test_async_session_commits_transaction(self) -> None:
+    async def test_async_session_commits_transaction(self, db_url: str) -> None:
         from server.app.modules.agents_hub.database.connection import (
             create_async_engine,
             create_session_factory,
         )
 
-        engine = create_async_engine(DB_URL)
+        engine = create_async_engine(db_url)
         session_factory = create_session_factory(engine)
 
         async with session_factory() as session:

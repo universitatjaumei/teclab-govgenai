@@ -18,9 +18,10 @@ PowerShell el lanzador de WSL lo rompe—, así que la suite se corre desde Git 
 
 from __future__ import annotations
 
+from server.tests.entorno import bash_del_proyecto
+
 import os
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -28,7 +29,6 @@ RAIZ = Path(__file__).resolve().parents[3]
 SCRIPT = RAIZ / "scripts" / "gcp_enable_services.sh"
 APP = RAIZ / "server" / "app"
 
-_BASH = shutil.which("bash") or "bash"
 
 #: Entradas de la lista del script: "servicio|razón".
 _ENTRADA = re.compile(r'^\s*"([a-z0-9.-]+\.googleapis\.com)\|([^"]*)"\s*$', re.MULTILINE)
@@ -52,7 +52,7 @@ _NO_SON_SERVICIOS = frozenset({"www.googleapis.com", "oauth2.googleapis.com"})
 
 def _run(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [_BASH, str(SCRIPT), *args],
+        [bash_del_proyecto(), str(SCRIPT), *args],
         cwd=RAIZ,
         capture_output=True,
         text=True,
@@ -156,7 +156,7 @@ def test_exige_el_proyecto_en_vez_de_heredar_el_configurado() -> None:
 
 def test_dry_run_no_llama_a_gcloud() -> None:
     """Se ejerce con un PATH sin `gcloud`: si lo llamara, fallaría."""
-    solo_bash = str(Path(_BASH).parent)
+    solo_bash = str(Path(bash_del_proyecto()).parent)
     resultado = _run("--project", "proyecto-de-prueba", "--dry-run", env={"PATH": solo_bash})
     assert resultado.returncode == 0, resultado.stderr
     assert "proyecto-de-prueba" in resultado.stdout
