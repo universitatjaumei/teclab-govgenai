@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 from pathlib import Path
@@ -327,6 +328,59 @@ def test_los_escapes_de_json_se_decodifican_enteros(entorno, escapada: str) -> N
     esperada = json.loads(f'"{escapada}"')
     _comprobar(entorno, resultado="ok", extra={"RESUELTA_PASSWORD": escapada})
     assert _clave_recibida_por_psql(entorno) == esperada
+
+
+def test_las_ordenes_propuestas_conservan_la_ruta_y_el_env_file(
+    entorno, tmp_path: Path
+) -> None:
+    """Con otro fichero Compose u otro .env, un `-f stack.yml` a secas actuaría sobre otro stack."""
+    carpeta = tmp_path / "con espacios"
+    carpeta.mkdir()
+    compose = carpeta / "stack.yml"
+    compose.write_text("services: {}\n", encoding="utf-8")
+    ejecucion, _ = _comprobar(entorno, resultado="clave_mala", compose_file=compose)
+    ordenes = [
+        shlex.split(linea.removeprefix("ERROR:").strip())
+        for linea in ejecucion.stderr.splitlines()
+        if "docker compose" in linea
+    ]
+    esperado = [
+        "docker",
+        "compose",
+        "-f",
+        str(compose),
+        "--env-file",
+        str(entorno["env"]),
+    ]
+    abajo = next(o[-1] for o in ordenes if o[-1] in ("down",))
+    assert abajo == "down"
+    for orden in ordenes:
+        assert orden[:6] == esperado, orden
+    assert any(o[-3:] == ["up", "-d", "postgres"] for o in ordenes)
+
+
+def test_el_diagnostico_de_compose_tambien_conserva_los_argumentos(
+    entorno, tmp_path: Path
+) -> None:
+    compose = tmp_path / "otro" / "stack.yml"
+    compose.parent.mkdir()
+    compose.write_text("services: {}\n", encoding="utf-8")
+    ejecucion, _ = _comprobar(
+        entorno, resultado="ok", compose_file=compose, extra={"PS_FALLA": "1"}
+    )
+    orden = next(
+        shlex.split(linea.strip().removeprefix("ERROR:").strip().split(": ", 1)[-1])
+        for linea in ejecucion.stderr.splitlines()
+        if "Para ver el motivo" in linea
+    )
+    assert orden[:6] == [
+        "docker",
+        "compose",
+        "-f",
+        str(compose),
+        "--env-file",
+        str(entorno["env"]),
+    ]
 
 
 _COMPOSE_MINIMO = """services:

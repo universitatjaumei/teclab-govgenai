@@ -131,11 +131,15 @@ comprobar_contrasena() {
   local usuario base cid red imagen volumen salida config
   local args=(-f "${compose}")
   [ -f "${env_file}" ] && args+=(--env-file "${env_file}")
+  # Las órdenes que se proponen actúan sobre la misma configuración que la comprobación: mismo
+  # fichero Compose y mismo .env, escapados para poder pegarse tal cual.
+  local orden_compose
+  orden_compose="docker compose$(printf ' %q' "${args[@]}")"
   # `config` imprime todas las contraseñas del proyecto: se captura y no se reenvía a ninguna parte.
   if ! config="$(docker compose "${args[@]}" config --format json 2>/dev/null)"; then
     error "docker compose no ha podido resolver la configuración de ${compose##*/}"
     error "(¿Docker parado o fichero Compose no válido?): no se comprueba la contraseña."
-    error "Para ver el motivo: docker compose -f ${compose##*/} config"
+    error "Para ver el motivo: ${orden_compose} config"
     return 1
   fi
   usuario="$(valor_resuelto "${config}" "${servicio}" POSTGRES_USER govgenai)"
@@ -147,7 +151,7 @@ comprobar_contrasena() {
   # Un `ps` que falla (Docker parado, fichero no válido) no es lo mismo que «no hay contenedor».
   if ! cid="$(docker compose "${args[@]}" ps -q "${servicio}" 2>/dev/null)"; then
     error "docker compose no ha podido consultar el estado de «${servicio}»: no se comprueba la contraseña."
-    error "Para ver el motivo: docker compose -f ${compose##*/} ps ${servicio}"
+    error "Para ver el motivo: ${orden_compose} ps ${servicio}"
     return 1
   fi
   if [ -z "${cid}" ]; then
@@ -182,9 +186,9 @@ comprobar_contrasena() {
       error "     volumen (POSTGRES_PASSWORD, y las contraseñas de DATABASE_URL y DATABASE_URL_SYNC"
       error "     de server/.env). Es la primera que conviene probar."
       error "  2. Los datos no importan: recrear el volumen. ¡Se pierden todos sus datos!"
-      error "       docker compose -f ${compose##*/} down"
+      error "       ${orden_compose} down"
       error "       docker volume rm ${volumen}"
-      error "       docker compose -f ${compose##*/} up -d ${servicio}"
+      error "       ${orden_compose} up -d ${servicio}"
       return 1
       ;;
     *)
