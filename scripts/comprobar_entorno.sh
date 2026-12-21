@@ -110,7 +110,12 @@ comprobar_contrasena() {
   PGPASSWORD="$(valor_resuelto "${config}" "${servicio}" POSTGRES_PASSWORD govgenai_dev)"
   export PGPASSWORD
 
-  cid="$(docker compose -f "${compose}" ps -q "${servicio}" 2>/dev/null || true)"
+  # Un `ps` que falla (Docker parado, fichero no válido) no es lo mismo que «no hay contenedor».
+  if ! cid="$(docker compose "${args[@]}" ps -q "${servicio}" 2>/dev/null)"; then
+    error "docker compose no ha podido consultar el estado de «${servicio}»: no se comprueba la contraseña."
+    error "Para ver el motivo: docker compose -f ${compose##*/} ps ${servicio}"
+    return 1
+  fi
   if [ -z "${cid}" ]; then
     printf 'Contraseña de Postgres: sin comprobar (el contenedor «%s» no está en marcha).\n' "${servicio}"
     return 0

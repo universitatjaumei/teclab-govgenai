@@ -42,7 +42,9 @@ case "$1" in
         printf '        "POSTGRES_DB": "%s",\n        "POSTGRES_PASSWORD": "%s",\n' "${RESUELTA_DB:-govgenai}" "${RESUELTA_PASSWORD}"
         printf '        "POSTGRES_USER": "%s"\n      }\n    }\n  }\n}\n' "${RESUELTA_USER:-govgenai}"
         exit 0 ;;
-      *" ps -q "*) [ -n "$SIN_CONTENEDOR" ] || printf 'cid123\n' ;;
+      *" ps -q "*)
+        [ -z "$PS_FALLA" ] || { printf 'Cannot connect to the Docker daemon\n' >&2; exit 1; }
+        [ -n "$SIN_CONTENEDOR" ] || printf 'cid123\n' ;;
       *" up "*) exit "${FALLA_UP:-0}" ;;
     esac
     exit 0 ;;
@@ -275,6 +277,24 @@ def test_si_compose_no_puede_resolver_la_configuracion_lo_dice_y_falla(entorno) 
     assert ejecucion.returncode != 0
     assert "no ha podido resolver" in ejecucion.stderr
     assert not any(linea.startswith("run ") for linea in llamadas)
+
+
+def test_si_compose_ps_falla_no_se_dice_que_el_contenedor_no_esta_en_marcha(
+    entorno,
+) -> None:
+    """Un `ps` roto (Docker parado, YAML no válido) no es lo mismo que «no hay contenedor»."""
+    ejecucion, llamadas = _comprobar(entorno, resultado="ok", extra={"PS_FALLA": "1"})
+    assert ejecucion.returncode != 0
+    mensaje = ejecucion.stderr + ejecucion.stdout
+    assert "no está en marcha" not in mensaje
+    assert "docker compose" in ejecucion.stderr
+    assert not any(linea.startswith("run ") for linea in llamadas)
+
+
+def test_ps_sin_contenedor_sigue_siendo_sin_comprobar_y_sale_bien(entorno) -> None:
+    ejecucion, _ = _comprobar(entorno, resultado="ok", sin_contenedor=True)
+    assert ejecucion.returncode == 0
+    assert "sin comprobar" in ejecucion.stdout
 
 
 _COMPOSE_MINIMO = """services:
