@@ -8,6 +8,7 @@ versionados y terminal por omisión de VS Code en Windows.
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -39,3 +40,11 @@ def test_los_scripts_de_shell_se_versionan_con_permiso_de_ejecucion() -> None:
         if not linea.startswith("100755")
     ]
     assert sin_permiso == [], f"Sin permiso de ejecución en el índice: {sin_permiso}"
+
+
+def test_node_esta_fijado_en_24_y_el_repositorio_lo_impone() -> None:
+    assert (RAIZ / ".nvmrc").read_text(encoding="utf-8").strip() == "24"
+    paquete = json.loads((RAIZ / "frontend" / "package.json").read_text(encoding="utf-8"))
+    assert paquete["engines"]["node"] == ">=24"
+    npmrc = (RAIZ / "frontend" / ".npmrc").read_text(encoding="utf-8").split()
+    assert "engine-strict=true" in npmrc
