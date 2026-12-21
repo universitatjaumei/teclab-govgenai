@@ -41,13 +41,28 @@ comprobar_clon() {
   fi
 }
 
+# Deja en UTF8 los bytes UTF-8 del punto de código $1 (sin depender de la configuración regional).
+utf8_de() {
+  local cp="$1" f
+  if [ "${cp}" -lt 128 ]; then
+    f="$(printf '\\x%02x' "${cp}")"
+  elif [ "${cp}" -lt 2048 ]; then
+    f="$(printf '\\x%02x\\x%02x' $((192 | (cp >> 6))) $((128 | (cp & 63))))"
+  elif [ "${cp}" -lt 65536 ]; then
+    f="$(printf '\\x%02x\\x%02x\\x%02x' $((224 | (cp >> 12))) $((128 | ((cp >> 6) & 63))) $((128 | (cp & 63))))"
+  else
+    f="$(printf '\\x%02x\\x%02x\\x%02x\\x%02x' $((240 | (cp >> 18))) $((128 | ((cp >> 12) & 63))) $((128 | ((cp >> 6) & 63))) $((128 | (cp & 63))))"
+  fi
+  printf -v UTF8 "${f}"
+}
+
 # Valor que Compose resuelve para una variable de entorno de un servicio, leído de la salida de
 # `docker compose config --format json` (una clave por línea). No es una lectura propia del .env:
 # Compose acepta comentarios al final de línea, `export`, espacios alrededor del `=`, interpolación
 # y escapes, y una lectura con `grep` y `cut` acaba con otra contraseña y recomienda recrear un
 # volumen que no había por qué tocar (#425). Uso: valor_resuelto JSON SERVICIO CLAVE POR_OMISION.
 valor_resuelto() {
-  local json="$1" servicio="$2" clave="$3" por_omision="$4" linea v out="" i c sig h
+  local json="$1" servicio="$2" clave="$3" por_omision="$4" linea v out="" i c sig h cp baja
   linea="$(printf '%s\n' "${json}" \
     | awk -v s="${servicio}" '$0 ~ "^    \""s"\": \\{" {en=1; next} en && /^    }/ {exit} en' \
     | grep -E "^ *\"${clave}\": \"" | head -n 1 || true)"
@@ -58,21 +73,40 @@ valor_resuelto() {
   v="${linea#*\": \"}"
   v="${v%,}"
   v="${v%\"}"
-  # Escapes de JSON: \" y \\ (y \u00XX, que Go escribe para < > &), y `$$` que es un `$`.
+  # Se decodifica la cadena JSON entera: \" \\ \/ \b \f \n \r \t y \uXXXX (con pares sustitutos),
+  # y `$$`, con que `config` escribe cada `$` literal para poder volver a interpolarse.
   i=0
   while [ "${i}" -lt "${#v}" ]; do
     c="${v:i:1}"
     if [ "${c}" = "\\" ]; then
       sig="${v:i+1:1}"
       case "${sig}" in
-        u) h="${v:i+2:4}"; out+="$(printf "\\x${h:2:2}")"; i=$((i + 6)); continue ;;
+        b) out+=$'\b' ;;
+        f) out+=$'\f' ;;
         n) out+=$'\n' ;;
+        r) out+=$'\r' ;;
         t) out+=$'\t' ;;
+        u)
+          h="${v:i+2:4}"
+          if [[ "${h}" =~ ^[0-9a-fA-F]{4}$ ]]; then
+            cp=$((16#${h}))
+            i=$((i + 6))
+            baja="${v:i+2:4}"
+            if [ "${cp}" -ge 55296 ] && [ "${cp}" -le 56319 ] && [ "${v:i:2}" = "\\u" ] \
+              && [[ "${baja}" =~ ^[dD][c-fC-F][0-9a-fA-F]{2}$ ]]; then
+              cp=$((65536 + ((cp - 55296) << 10) + (16#${baja} - 56320)))
+              i=$((i + 6))
+            fi
+            utf8_de "${cp}"
+            out+="${UTF8}"
+            continue
+          fi
+          out+="\\u"
+          ;;
         *) out+="${sig}" ;;
       esac
       i=$((i + 2))
     elif [ "${c}" = '$' ] && [ "${v:i+1:1}" = '$' ]; then
-      # `config` escribe cada `$` literal como `$$`, para poder volver a interpolarse.
       out+='$'
       i=$((i + 2))
     else

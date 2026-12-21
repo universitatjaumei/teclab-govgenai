@@ -16,6 +16,7 @@ no**.
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -138,7 +139,8 @@ def _comprobar(
 
 
 def _clave_recibida_por_psql(entorno: dict[str, Path]) -> str:
-    return Path(f"{entorno['registro']}.pgpassword").read_text(encoding="utf-8")
+    # En bytes: `read_text` traduciría un `\r` de la contraseña en `\n`.
+    return Path(f"{entorno['registro']}.pgpassword").read_bytes().decode("utf-8")
 
 
 def test_con_la_contrasena_correcta_sale_bien(entorno) -> None:
@@ -306,6 +308,25 @@ def test_ps_sin_contenedor_sigue_siendo_sin_comprobar_y_sale_bien(entorno) -> No
     ejecucion, _ = _comprobar(entorno, resultado="ok", sin_contenedor=True)
     assert ejecucion.returncode == 0
     assert "sin comprobar" in ejecucion.stdout
+
+
+@pytest.mark.parametrize(
+    "escapada",
+    [
+        r"a\u2028b",
+        r"a\u2029b",
+        r"a\rb\bc\fd\te\/f",
+        r"\ud83d\ude00x",
+        r"x\u003cy\u0026z\u003e",
+        r"caf\u00e9",
+        r"dos\\barras\"comilla",
+    ],
+)
+def test_los_escapes_de_json_se_decodifican_enteros(entorno, escapada: str) -> None:
+    """Una contraseña válida no puede cambiar al decodificarla: sería un falso desajuste (#425)."""
+    esperada = json.loads(f'"{escapada}"')
+    _comprobar(entorno, resultado="ok", extra={"RESUELTA_PASSWORD": escapada})
+    assert _clave_recibida_por_psql(entorno) == esperada
 
 
 _COMPOSE_MINIMO = """services:
