@@ -136,14 +136,17 @@ comprobar_contrasena() {
 
   case "${salida}" in
     *"password authentication failed"*)
-      error "POSTGRES_PASSWORD de ${env_file} no es la contraseña con la que se creó el volumen"
-      error "«${volumen}». Postgres sólo la fija al crear el volumen, y el volumen es el mismo para"
-      error "todos los clones de este equipo (Windows y WSL comparten el motor de Docker)."
+      error "Postgres ha rechazado la contraseña que Compose resuelve para POSTGRES_PASSWORD a partir"
+      error "de ${env_file}. Lo habitual es que no sea la contraseña con la que se creó el volumen"
+      error "«${volumen}»: Postgres sólo la fija al crear el volumen, y el volumen es el mismo para"
+      error "todos los clones de este equipo (Windows y WSL comparten el motor de Docker). Pero el"
+      error "rechazo no prueba que el .env esté mal: antes de recrear nada, comprobar que no hay una"
+      error "POSTGRES_PASSWORD exportada en la shell: Compose le da precedencia sobre el .env."
       error ""
       error "Hay dos salidas. Este guion no ejecuta ninguna:"
       error "  1. Conservar los datos: poner en ${env_file} la contraseña con la que se creó el"
       error "     volumen (POSTGRES_PASSWORD, y las contraseñas de DATABASE_URL y DATABASE_URL_SYNC"
-      error "     de server/.env)."
+      error "     de server/.env). Es la primera que conviene probar."
       error "  2. Los datos no importan: recrear el volumen. ¡Se pierden todos sus datos!"
       error "       docker compose -f ${compose##*/} down"
       error "       docker volume rm ${volumen}"

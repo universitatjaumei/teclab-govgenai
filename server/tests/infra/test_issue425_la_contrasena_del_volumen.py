@@ -174,6 +174,17 @@ def test_con_otra_contrasena_falla_y_explica_las_dos_salidas(entorno) -> None:
     assert "docker volume rm volumen_postgres_data" in mensaje
 
 
+def test_el_mensaje_no_afirma_mas_de_lo_que_sabe(entorno) -> None:
+    """Postgres sólo dice que rechaza la contraseña: no que el .env esté mal ni que haya que borrar."""
+    ejecucion, _ = _comprobar(entorno, resultado="clave_mala")
+    mensaje = ejecucion.stderr
+    assert "no es la contraseña con la que se creó" not in mensaje
+    assert "Compose" in mensaje
+    assert "antes de recrear" in mensaje.lower()
+    # La opción que conserva los datos va antes que la que los destruye.
+    assert mensaje.index("Conservar los datos") < mensaje.index("docker volume rm")
+
+
 def test_nunca_borra_el_volumen_por_su_cuenta(entorno) -> None:
     _, llamadas = _comprobar(entorno, resultado="clave_mala")
     destructivas = [
