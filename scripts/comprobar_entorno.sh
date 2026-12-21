@@ -41,12 +41,46 @@ comprobar_clon() {
   fi
 }
 
-# Valor de una variable de un .env, sin ejecutarlo. Quita CR (ficheros con CRLF) y comillas.
-valor_de() {
-  local fichero="$1" clave="$2" por_omision="$3" v=""
-  [ -f "${fichero}" ] && v="$(grep -E "^${clave}=" "${fichero}" | tail -n 1 | cut -d= -f2- | tr -d '\r' || true)"
-  v="${v#\"}"; v="${v%\"}"; v="${v#\'}"; v="${v%\'}"
-  printf '%s' "${v:-${por_omision}}"
+# Valor que Compose resuelve para una variable de entorno de un servicio, leído de la salida de
+# `docker compose config --format json` (una clave por línea). No es una lectura propia del .env:
+# Compose acepta comentarios al final de línea, `export`, espacios alrededor del `=`, interpolación
+# y escapes, y una lectura con `grep` y `cut` acaba con otra contraseña y recomienda recrear un
+# volumen que no había por qué tocar (#425). Uso: valor_resuelto JSON SERVICIO CLAVE POR_OMISION.
+valor_resuelto() {
+  local json="$1" servicio="$2" clave="$3" por_omision="$4" linea v out="" i c sig h
+  linea="$(printf '%s\n' "${json}" \
+    | awk -v s="${servicio}" '$0 ~ "^    \""s"\": \\{" {en=1; next} en && /^    }/ {exit} en' \
+    | grep -E "^ *\"${clave}\": \"" | head -n 1 || true)"
+  if [ -z "${linea}" ]; then
+    printf '%s' "${por_omision}"
+    return 0
+  fi
+  v="${linea#*\": \"}"
+  v="${v%,}"
+  v="${v%\"}"
+  # Escapes de JSON: \" y \\ (y \u00XX, que Go escribe para < > &), y `$$` que es un `$`.
+  i=0
+  while [ "${i}" -lt "${#v}" ]; do
+    c="${v:i:1}"
+    if [ "${c}" = "\\" ]; then
+      sig="${v:i+1:1}"
+      case "${sig}" in
+        u) h="${v:i+2:4}"; out+="$(printf "\\x${h:2:2}")"; i=$((i + 6)); continue ;;
+        n) out+=$'\n' ;;
+        t) out+=$'\t' ;;
+        *) out+="${sig}" ;;
+      esac
+      i=$((i + 2))
+    elif [ "${c}" = '$' ] && [ "${v:i+1:1}" = '$' ]; then
+      # `config` escribe cada `$` literal como `$$`, para poder volver a interpolarse.
+      out+='$'
+      i=$((i + 2))
+    else
+      out+="${c}"
+      i=$((i + 1))
+    fi
+  done
+  printf '%s' "${out:-${por_omision}}"
 }
 
 comprobar_contrasena() {
@@ -60,11 +94,20 @@ comprobar_contrasena() {
     esac
   done
 
-  local usuario base cid red imagen volumen salida
-  usuario="$(valor_de "${env_file}" POSTGRES_USER govgenai)"
-  base="$(valor_de "${env_file}" POSTGRES_DB govgenai)"
+  local usuario base cid red imagen volumen salida config
+  local args=(-f "${compose}")
+  [ -f "${env_file}" ] && args+=(--env-file "${env_file}")
+  # `config` imprime todas las contraseñas del proyecto: se captura y no se reenvía a ninguna parte.
+  if ! config="$(docker compose "${args[@]}" config --format json 2>/dev/null)"; then
+    error "docker compose no ha podido resolver la configuración de ${compose##*/}"
+    error "(¿Docker parado o fichero Compose no válido?): no se comprueba la contraseña."
+    error "Para ver el motivo: docker compose -f ${compose##*/} config"
+    return 1
+  fi
+  usuario="$(valor_resuelto "${config}" "${servicio}" POSTGRES_USER govgenai)"
+  base="$(valor_resuelto "${config}" "${servicio}" POSTGRES_DB govgenai)"
   # Por el entorno del proceso hijo, nunca por la línea de órdenes, que `ps` deja a la vista.
-  PGPASSWORD="$(valor_de "${env_file}" POSTGRES_PASSWORD govgenai_dev)"
+  PGPASSWORD="$(valor_resuelto "${config}" "${servicio}" POSTGRES_PASSWORD govgenai_dev)"
   export PGPASSWORD
 
   cid="$(docker compose -f "${compose}" ps -q "${servicio}" 2>/dev/null || true)"

@@ -17,6 +17,7 @@ no**.
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -33,6 +34,14 @@ printf '%s\n' "$*" >> "$REGISTRO"
 case "$1" in
   compose)
     case "$*" in
+      *" config "*)
+        # `CONFIG_REAL` delega en el Compose de verdad; si no, imita su JSON (una clave por línea).
+        [ -z "$CONFIG_REAL" ] || exec "$CONFIG_REAL" "$@"
+        [ -z "$CONFIG_FALLA" ] || { printf 'compose: fichero no válido\n' >&2; exit 1; }
+        printf '{\n  "services": {\n    "postgres": {\n      "environment": {\n'
+        printf '        "POSTGRES_DB": "%s",\n        "POSTGRES_PASSWORD": "%s",\n' "${RESUELTA_DB:-govgenai}" "${RESUELTA_PASSWORD}"
+        printf '        "POSTGRES_USER": "%s"\n      }\n    }\n  }\n}\n' "${RESUELTA_USER:-govgenai}"
+        exit 0 ;;
       *" ps -q "*) [ -n "$SIN_CONTENEDOR" ] || printf 'cid123\n' ;;
       *" up "*) exit "${FALLA_UP:-0}" ;;
     esac
@@ -45,6 +54,8 @@ case "$1" in
     esac
     exit 0 ;;
   run)
+    # Sólo para los tests: lo que habría recibido `psql` en su entorno.
+    printf '%s' "$PGPASSWORD" > "$REGISTRO.pgpassword"
     case "$RESULTADO" in
       ok) printf '1\n'; exit 0 ;;
       clave_mala)
@@ -72,13 +83,28 @@ def entorno(tmp_path: Path) -> dict[str, Path]:
 
 
 def _comprobar(
-    entorno: dict[str, Path], *, resultado: str, sin_contenedor: bool = False
+    entorno: dict[str, Path],
+    *,
+    resultado: str,
+    sin_contenedor: bool = False,
+    extra: dict[str, str] | None = None,
+    compose_file: Path | None = None,
 ):
+    # Compose da precedencia a las variables del proceso sobre el `--env-file`: se quitan las del
+    # entorno de la sesión para que lo único que cuente sea el fichero del test.
+    heredado = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("POSTGRES_", "PGPASSWORD"))
+    }
     variables = {
-        **os.environ,
+        **heredado,
         "REGISTRO": str(entorno["registro"]),
         "RESULTADO": resultado,
         "SIN_CONTENEDOR": "1" if sin_contenedor else "",
+        # Lo que el falso `compose config` dice haber resuelto: por omisión, la del fichero.
+        "RESUELTA_PASSWORD": CLAVE,
+        **(extra or {}),
     }
     ejecucion = subprocess.run(
         [
@@ -93,6 +119,7 @@ def _comprobar(
             "contrasena",
             "--env-file",
             str(entorno["env"]),
+            *(["--compose-file", str(compose_file)] if compose_file else []),
         ],
         cwd=RAIZ,
         capture_output=True,
@@ -106,6 +133,10 @@ def _comprobar(
         registro.read_text(encoding="utf-8").splitlines() if registro.exists() else []
     )
     return ejecucion, llamadas
+
+
+def _clave_recibida_por_psql(entorno: dict[str, Path]) -> str:
+    return Path(f"{entorno['registro']}.pgpassword").read_text(encoding="utf-8")
 
 
 def test_con_la_contrasena_correcta_sale_bien(entorno) -> None:
@@ -200,3 +231,108 @@ def test_si_el_arranque_del_stack_falla_setup_explica_la_contrasena(entorno) -> 
     assert (
         "docker volume rm volumen_postgres_data" in ejecucion.stderr + ejecucion.stdout
     )
+
+
+def test_la_contrasena_y_el_usuario_son_los_que_compose_resuelve(entorno) -> None:
+    """Compose, no una lectura propia del `.env`, decide qué valores llegan a Postgres (#425)."""
+    entorno["env"].write_text(
+        "POSTGRES_USER=lo_que_dice_el_fichero\nPOSTGRES_PASSWORD=en-bruto # nota\n",
+        encoding="utf-8",
+    )
+    _, llamadas = _comprobar(
+        entorno,
+        resultado="ok",
+        extra={
+            "RESUELTA_PASSWORD": "resuelta-por-compose",
+            "RESUELTA_USER": "usuario_c",
+        },
+    )
+    assert _clave_recibida_por_psql(entorno) == "resuelta-por-compose"
+    lanzada = next(linea for linea in llamadas if linea.startswith("run "))
+    assert "-U usuario_c" in lanzada
+    assert "lo_que_dice_el_fichero" not in lanzada
+
+
+def test_compose_recibe_el_env_file_indicado(entorno) -> None:
+    _, llamadas = _comprobar(entorno, resultado="ok")
+    configs = [linea for linea in llamadas if " config " in f" {linea} "]
+    assert len(configs) == 1
+    assert f"--env-file {entorno['env']}" in configs[0]
+
+
+def test_la_salida_de_config_no_se_vuelca_en_ninguna_parte(entorno) -> None:
+    """`config` imprime todas las contraseñas del proyecto: se captura y no se reenvía."""
+    ejecucion, _ = _comprobar(
+        entorno, resultado="ok", extra={"RESUELTA_PASSWORD": "solo-para-psql-777"}
+    )
+    assert "solo-para-psql-777" not in ejecucion.stdout + ejecucion.stderr
+
+
+def test_si_compose_no_puede_resolver_la_configuracion_lo_dice_y_falla(entorno) -> None:
+    ejecucion, llamadas = _comprobar(
+        entorno, resultado="ok", extra={"CONFIG_FALLA": "1"}
+    )
+    assert ejecucion.returncode != 0
+    assert "no ha podido resolver" in ejecucion.stderr
+    assert not any(linea.startswith("run ") for linea in llamadas)
+
+
+_COMPOSE_MINIMO = """services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-govgenai}
+      POSTGRES_USER: ${POSTGRES_USER:-govgenai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-govgenai_dev}
+"""
+
+_COMPOSE_REAL = shutil.which("docker")
+
+
+def _compose_real_disponible() -> bool:
+    if _COMPOSE_REAL is None:
+        return False
+    try:
+        return (
+            subprocess.run(
+                [_COMPOSE_REAL, "compose", "version"],
+                capture_output=True,
+                timeout=30,
+                check=False,
+            ).returncode
+            == 0
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+@pytest.mark.skipif(
+    not _compose_real_disponible(), reason="docker compose no está disponible"
+)
+@pytest.mark.parametrize(
+    ("linea_del_env", "esperada"),
+    [
+        ("POSTGRES_PASSWORD=clave1 # comentario al final", "clave1"),
+        ("export POSTGRES_PASSWORD = clave2", "clave2"),
+        ("POSTGRES_PASSWORD='con$dolar'", "con$dolar"),
+        ('POSTGRES_PASSWORD="con\\"comilla"', 'con"comilla'),
+        ("POSTGRES_PASSWORD=dos$$dolares", "dos$dolares"),
+        ("POSTGRES_PASSWORD='a<b&c>d'", "a<b&c>d"),
+        ("POSTGRES_PASSWORD='a\\b'", "a\\b"),
+    ],
+)
+def test_con_el_compose_de_verdad_se_lee_lo_mismo_que_lee_compose(
+    entorno, tmp_path: Path, linea_del_env: str, esperada: str
+) -> None:
+    """Los formatos del `.env` que una lectura con `grep` y `cut` entendía mal (#425)."""
+    compose = tmp_path / "docker-compose.yml"
+    compose.write_text(_COMPOSE_MINIMO, encoding="utf-8")
+    entorno["env"].write_text(f"{linea_del_env}\n", encoding="utf-8")
+    ejecucion, _ = _comprobar(
+        entorno,
+        resultado="ok",
+        compose_file=compose,
+        extra={"CONFIG_REAL": Path(_COMPOSE_REAL).as_posix()},
+    )
+    assert ejecucion.returncode == 0, ejecucion.stderr
+    assert _clave_recibida_por_psql(entorno) == esperada
