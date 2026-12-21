@@ -1,3 +1,10 @@
+# Finales de línea: el repositorio guarda LF y se escribe LF en disco en todos los sistemas.
+# Sin esto, `core.autocrlf=true` (por omisión en Git for Windows) escribe CRLF y cambia lo que
+# sirve la plataforma (la huella del guion de los agentes de unidad) y rompe bash en WSL.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
 # El historial se escribe añadiendo filas arriba de la tabla, así que dos ramas que cierran
 # una issue cada una chocan siempre en la misma línea, aunque no se pisen. `union` mezcla
 # conservando las filas de las dos. Se aplica en las mezclas locales (`git merge desarrollo`

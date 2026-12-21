@@ -48,7 +48,9 @@ coverage.xml
 cython_debug/
 
 # IDEs
-.vscode/
+.vscode/*
+# Sólo se versiona la terminal por omisión en Windows (Git Bash), sin rutas (#424).
+!.vscode/settings.json
 .idea/
 
 # System
