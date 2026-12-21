@@ -46,13 +46,17 @@ def test_los_scripts_de_shell_se_versionan_con_permiso_de_ejecucion() -> None:
 
 def test_node_esta_fijado_en_24_y_el_repositorio_lo_impone() -> None:
     assert (RAIZ / ".nvmrc").read_text(encoding="utf-8").strip() == "24"
-    paquete = json.loads((RAIZ / "frontend" / "package.json").read_text(encoding="utf-8"))
+    paquete = json.loads(
+        (RAIZ / "frontend" / "package.json").read_text(encoding="utf-8")
+    )
     assert paquete["engines"]["node"] == ">=24"
     npmrc = (RAIZ / "frontend" / ".npmrc").read_text(encoding="utf-8").split()
     assert "engine-strict=true" in npmrc
 
 
-@pytest.mark.parametrize("fichero", [".claude/settings.json", "server/export_openapi.py"])
+@pytest.mark.parametrize(
+    "fichero", [".claude/settings.json", "server/export_openapi.py"]
+)
 def test_los_ficheros_versionados_no_llevan_rutas_de_un_equipo(fichero: str) -> None:
     texto = (RAIZ / fichero).read_text(encoding="utf-8")
     for rastro in ("fabra", "AI_agents_hub", "C:/Users/", "C:\\\\Users\\\\"):
@@ -60,5 +64,7 @@ def test_los_ficheros_versionados_no_llevan_rutas_de_un_equipo(fichero: str) -> 
 
 
 def test_vscode_solo_fija_git_bash_como_terminal_de_windows() -> None:
-    ajustes = json.loads((RAIZ / ".vscode" / "settings.json").read_text(encoding="utf-8"))
+    ajustes = json.loads(
+        (RAIZ / ".vscode" / "settings.json").read_text(encoding="utf-8")
+    )
     assert ajustes == {"terminal.integrated.defaultProfile.windows": "Git Bash"}
