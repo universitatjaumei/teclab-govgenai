@@ -227,7 +227,14 @@ if [ "${SKIP_STACK}" -eq 1 ]; then
     paso "3/5 Arranque del stack omitido (--skip-stack)"
 else
     paso "3/5 Levantando el stack (${COMPOSE_FILE})"
-    ejecutar docker compose -f "${ROOT_DIR}/${COMPOSE_FILE}" up -d
+    if ! ejecutar docker compose -f "${ROOT_DIR}/${COMPOSE_FILE}" up -d; then
+        # La causa más frecuente de que `migrate` no arranque es una contraseña del .env distinta
+        # de la del volumen de Postgres (#425): se comprueba y se explica, sin tocar el volumen.
+        bash "${SCRIPT_DIR}/comprobar_entorno.sh" contrasena \
+            --env-file "${ROOT_DIR}/.env" --compose-file "${ROOT_DIR}/${COMPOSE_FILE}" || true
+        error "docker compose up -d ha fallado."
+        exit 1
+    fi
 fi
 
 # ---------------------------------------------------------------------------
