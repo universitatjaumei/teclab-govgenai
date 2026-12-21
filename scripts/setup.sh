@@ -241,15 +241,16 @@ paso "4/5 Migraciones de base de datos (alembic) y sembrado"
 export SUPERADMIN_PASSWORD
 
 if [ "${SKIP_STACK}" -eq 1 ]; then
-    # Sin stack, se asume un entorno Python ya preparado contra la BD del .env.
+    # Sin stack, se asume la BD del .env y se usa `uv run --project server`: el intérprete y las
+    # dependencias salen del proyecto, no de un entorno virtual que haya que haber activado.
     # alembic.ini resuelve `script_location` relativo al directorio de trabajo,
     # así que hay que invocarlo desde server/ y no desde la raíz.
     if [ "${DRY_RUN}" -eq 1 ]; then
-        log "   [DRY-RUN] (cd server && python -m alembic upgrade head)"
+        log "   [DRY-RUN] (cd server && uv run --project . alembic upgrade head)"
     else
-        ( cd "${ROOT_DIR}/server" && python -m alembic upgrade head )
+        ( cd "${ROOT_DIR}/server" && uv run --project . alembic upgrade head )
     fi
-    ejecutar python -m server.app.scripts.bootstrap \
+    ejecutar uv run --project "${ROOT_DIR}/server" python -m server.app.scripts.bootstrap \
         --superadmin-email "${SUPERADMIN_EMAIL}" \
         --superadmin-name "${SUPERADMIN_NAME}"
 else
