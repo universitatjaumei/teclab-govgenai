@@ -386,6 +386,12 @@ jobs:
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
 
+      - name: Prueba temporal de #429 - hay WSL en el runner
+        run: |
+          wsl.exe --status || echo "WSL-NO-DISPONIBLE"
+          wsl.exe -l -v || echo "SIN-DISTRIBUCIONES"
+          where bash
+
       - name: Generar los .env (scripts/generate_env.sh)
         run: bash scripts/generate_env.sh
 
