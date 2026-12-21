@@ -57,3 +57,8 @@ def test_los_ficheros_versionados_no_llevan_rutas_de_un_equipo(fichero: str) -> 
     texto = (RAIZ / fichero).read_text(encoding="utf-8")
     for rastro in ("fabra", "AI_agents_hub", "C:/Users/", "C:\\\\Users\\\\"):
         assert rastro not in texto, f"{fichero} contiene «{rastro}»"
+
+
+def test_vscode_solo_fija_git_bash_como_terminal_de_windows() -> None:
+    ajustes = json.loads((RAIZ / ".vscode" / "settings.json").read_text(encoding="utf-8"))
+    assert ajustes == {"terminal.integrated.defaultProfile.windows": "Git Bash"}
