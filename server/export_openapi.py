@@ -23,7 +23,7 @@ os.environ.setdefault("DATABASE_URL_SYNC", "postgresql+psycopg2://x:x@localhost/
 
 # app/main.py usa internamente `from server.app.*` — el root del proyecto debe
 # estar en sys.path para que esos imports funcionen, igual que en los tests.
-_PROJECT_ROOT = Path(__file__).parent.parent  # server/ → AI_agents_hub/
+_PROJECT_ROOT = Path(__file__).parent.parent  # server/ → raíz del repositorio
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 

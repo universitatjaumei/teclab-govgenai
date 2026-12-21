@@ -12,6 +12,8 @@ import json
 import subprocess
 from pathlib import Path
 
+import pytest
+
 RAIZ = Path(__file__).resolve().parents[3]
 
 
@@ -48,3 +50,10 @@ def test_node_esta_fijado_en_24_y_el_repositorio_lo_impone() -> None:
     assert paquete["engines"]["node"] == ">=24"
     npmrc = (RAIZ / "frontend" / ".npmrc").read_text(encoding="utf-8").split()
     assert "engine-strict=true" in npmrc
+
+
+@pytest.mark.parametrize("fichero", [".claude/settings.json", "server/export_openapi.py"])
+def test_los_ficheros_versionados_no_llevan_rutas_de_un_equipo(fichero: str) -> None:
+    texto = (RAIZ / fichero).read_text(encoding="utf-8")
+    for rastro in ("fabra", "AI_agents_hub", "C:/Users/", "C:\\\\Users\\\\"):
+        assert rastro not in texto, f"{fichero} contiene «{rastro}»"

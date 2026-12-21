@@ -21,9 +21,7 @@
       "Bash(docker compose *)",
       "Bash(curl *)",
       "Bash(rtk *)",
-      "Bash(gh *)",
-      "PowerShell(cd C:/Users/fabra/Documents/AI_agents_hub*)",
-      "PowerShell(cd C:\\Users\\fabra\\Documents\\AI_agents_hub*)"
+      "Bash(gh *)"
     ],
     "deny": [
       "Bash(rm -rf /)",
