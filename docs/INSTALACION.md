@@ -310,6 +310,10 @@ máquina, y desde otra se llega con un túnel SSH (`ssh -L 3000:127.0.0.1:3000 �
 - **El servicio de Postgres se llama `postgres`, no `db`.**
 - **En Windows, la suite se ejecuta desde Git Bash.** Desde PowerShell, `test_setup_script.py`
   invoca `bash`, que resuelve al lanzador de WSL y da diez rojos de entorno.
+- **Windows se comprueba en CI.** El trabajo `entorno-windows` de `ci.yml` ejecuta en un runner de
+  Windows, con Git Bash, la generación de los `.env`, `uv sync --locked`, los tests que lanzan una
+  shell y el frontend; no ejecuta la suite con Postgres, que corre en Linux. Un test nuevo que use
+  `bash_del_proyecto` debe añadirse a su lista, y `test_issue429_ci_comprueba_windows.py` lo exige.
 - **`&&` no existe en PowerShell.** Encadena con `;`.
 - **El servidor de desarrollo y la suite de tests se pelean por la misma base.** Los tests crean
   bases desechables, pero conviene no tener las dos cosas trabajando a la vez sobre `govgenai`.

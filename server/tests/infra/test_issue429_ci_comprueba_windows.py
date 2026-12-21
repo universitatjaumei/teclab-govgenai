@@ -118,3 +118,11 @@ def test_estan_todos_los_tests_que_lanzan_una_shell(trabajo) -> None:
     assert faltan == [], (
         f"los usan bash_del_proyecto() y no corren en Windows: {faltan}"
     )
+
+
+def test_la_documentacion_dice_que_windows_se_comprueba_en_ci() -> None:
+    texto = "\n".join(
+        (RAIZ / ruta).read_text(encoding="utf-8")
+        for ruta in ("docs/INSTALACION.md", "CONTRIBUTING.md")
+    )
+    assert "entorno-windows" in texto
