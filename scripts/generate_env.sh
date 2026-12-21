@@ -52,6 +52,9 @@ if [ -z "$OUTPUT_DIR" ]; then
   OUTPUT_DIR="$SCRIPT_DIR"
 fi
 
+# En WSL, un clon bajo /mnt/ mezcla los dos entornos (#425): se para antes de escribir nada.
+bash "$SCRIPT_DIR/scripts/comprobar_entorno.sh" clon "$SCRIPT_DIR"
+
 mkdir -p "$OUTPUT_DIR/server" "$OUTPUT_DIR/frontend"
 
 # --- Secretos generados en cada ejecución ---------------------------------

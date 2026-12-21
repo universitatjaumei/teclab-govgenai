@@ -227,7 +227,14 @@ if [ "${SKIP_STACK}" -eq 1 ]; then
     paso "3/5 Arranque del stack omitido (--skip-stack)"
 else
     paso "3/5 Levantando el stack (${COMPOSE_FILE})"
-    ejecutar docker compose -f "${ROOT_DIR}/${COMPOSE_FILE}" up -d
+    if ! ejecutar docker compose -f "${ROOT_DIR}/${COMPOSE_FILE}" up -d; then
+        # La causa más frecuente de que `migrate` no arranque es una contraseña del .env distinta
+        # de la del volumen de Postgres (#425): se comprueba y se explica, sin tocar el volumen.
+        bash "${SCRIPT_DIR}/comprobar_entorno.sh" contrasena \
+            --env-file "${ROOT_DIR}/.env" --compose-file "${ROOT_DIR}/${COMPOSE_FILE}" || true
+        error "docker compose up -d ha fallado."
+        exit 1
+    fi
 fi
 
 # ---------------------------------------------------------------------------
@@ -241,15 +248,16 @@ paso "4/5 Migraciones de base de datos (alembic) y sembrado"
 export SUPERADMIN_PASSWORD
 
 if [ "${SKIP_STACK}" -eq 1 ]; then
-    # Sin stack, se asume un entorno Python ya preparado contra la BD del .env.
+    # Sin stack, se asume la BD del .env y se usa `uv run --project server`: el intérprete y las
+    # dependencias salen del proyecto, no de un entorno virtual que haya que haber activado.
     # alembic.ini resuelve `script_location` relativo al directorio de trabajo,
     # así que hay que invocarlo desde server/ y no desde la raíz.
     if [ "${DRY_RUN}" -eq 1 ]; then
-        log "   [DRY-RUN] (cd server && python -m alembic upgrade head)"
+        log "   [DRY-RUN] (cd server && uv run --project . alembic upgrade head)"
     else
-        ( cd "${ROOT_DIR}/server" && python -m alembic upgrade head )
+        ( cd "${ROOT_DIR}/server" && uv run --project . alembic upgrade head )
     fi
-    ejecutar python -m server.app.scripts.bootstrap \
+    ejecutar uv run --project "${ROOT_DIR}/server" python -m server.app.scripts.bootstrap \
         --superadmin-email "${SUPERADMIN_EMAIL}" \
         --superadmin-name "${SUPERADMIN_NAME}"
 else
