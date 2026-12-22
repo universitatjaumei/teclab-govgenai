@@ -88,3 +88,33 @@ def test_la_raiz_sin_ruta_se_explica() -> None:
 
 def test_ningun_documento_usa_en_absoluto_como_calco_de_imports_absolutos() -> None:
     assert "en absoluto" not in _texto(INSTALACION)
+
+
+def _requisitos() -> str:
+    return _seccion(_texto(INSTALACION), "1. Qué hace falta")
+
+
+def test_los_requisitos_distinguen_windows_y_wsl() -> None:
+    requisitos = _requisitos()
+    for palabra in ("Windows", "WSL", "Git Bash"):
+        assert palabra in requisitos, palabra
+
+
+def test_la_version_de_node_es_la_que_declara_el_repositorio() -> None:
+    """El documento pedía «Node 20 o superior» cuando `jsdom` exige 22.22 o 24.15."""
+    declarada = _texto(RAIZ / ".nvmrc").strip()
+    requisitos = _requisitos()
+    assert f"Node {declarada}" in requisitos, f"los requisitos no piden Node {declarada}"
+    assert "Node 20" not in requisitos
+
+
+def test_el_clon_de_wsl_va_en_el_sistema_de_ficheros_de_wsl() -> None:
+    requisitos = _requisitos()
+    assert "/mnt/" in requisitos
+    assert "~/" in requisitos
+
+
+def test_los_puertos_80_y_443_se_dicen_entre_los_requisitos_de_ejecutar_la_app() -> None:
+    requisitos = _requisitos()
+    for dato in ("80", "443", "netstat", "ss -ltn"):
+        assert dato in requisitos, f"falta «{dato}» en los requisitos"

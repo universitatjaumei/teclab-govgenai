@@ -12,12 +12,28 @@
 
 ## 1. Qué hace falta antes de empezar
 
-| | Para qué |
-|---|---|
-| **Docker** con Compose v2 | La base de datos, el almacenamiento y el sandbox de scripts |
-| **[uv](https://docs.astral.sh/uv/)** | Gestiona los paquetes de Python. **No uses `pip`** |
-| **Node 20 o superior** | El frontend (CI y el despliegue usan 24) |
-| **Git Bash**, si estás en Windows | La suite de tests y los guiones `.sh` lo necesitan |
+Las órdenes son de bash y las mismas en los dos entornos admitidos, **Windows 11** y **WSL2 o
+Linux**. Lo único que cambia es cómo se instalan los requisitos:
+
+| | Windows 11 | WSL2 o Linux | Para qué |
+|---|---|---|---|
+| **Terminal** | **Git Bash**, que trae Git for Windows | La terminal de la distribución | Todas las órdenes de este documento. En Windows, PowerShell no sirve para los guiones `.sh` |
+| **Git** | [Git for Windows](https://git-scm.com/download/win), que incluye también bash y `openssl` | El paquete `git` de la distribución | Clonar y generar los `.env` |
+| **Docker** con Compose v2 | Docker Desktop | Docker Desktop con la integración de WSL activada para la distribución, o Docker Engine en Linux | La base de datos, el almacenamiento y el sandbox de scripts |
+| **[uv](https://docs.astral.sh/uv/)** | Instalador de uv para Windows | Instalador de uv para Linux | Gestiona los paquetes de Python y el propio Python (3.13, el de `server/.python-version`). **No se usa `pip`** |
+| **Node 24** | La versión de `.nvmrc` | La versión de `.nvmrc` | El frontend. `frontend/package.json` declara `engines` y `.npmrc` activa `engine-strict`: con un Node anterior, `npm` falla y dice qué instalar |
+
+**Un único entorno de principio a fin.** En Windows, todo —clonar, instalar, arrancar y probar— se
+hace en Git Bash. En WSL, en su terminal y **con el clon dentro del sistema de ficheros de WSL
+(`~/`), nunca bajo `/mnt/c`**: un clon en `/mnt/` mezcla los dos entornos (finales de línea,
+`node_modules` y `.venv` de otro sistema), es entre 5 y 10 veces más lento y no recarga en
+caliente. `scripts/generate_env.sh` lo rechaza con el motivo.
+
+**El Camino A (§2) pide menos**: Docker, Git y bash con `openssl`, más **los puertos 80 y 443
+libres**, porque `setup.sh` publica el panel en ellos y se detiene si están ocupados. En un
+portátil es habitual que los ocupe otro servidor web. Para saber quién los usa:
+`netstat -ano | grep -E ':(80|443) '` en Git Bash, o `ss -ltnp | grep -E ':(80|443) '` en
+Linux y WSL.
 
 **No hay proyecto Python en la raíz.** Los proyectos uv son tres —`server/`,
 `mcp_server/` y `services/script_sandbox/`— y cada comando se lanza desde su directorio o con
