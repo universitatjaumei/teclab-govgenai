@@ -13,6 +13,7 @@ aparezca un test nuevo que lance una shell (la causa de los rojos de `bash` → 
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -23,10 +24,22 @@ RAIZ = Path(__file__).resolve().parents[3]
 CI = RAIZ / ".github" / "workflows" / "ci.yml"
 TESTS = RAIZ / "server" / "tests"
 
-#: Un test «lanza una shell» si importa `bash_del_proyecto` (el que resuelve el bash de Git).
-IMPORTA_LA_SHELL = re.compile(
-    r"^from server\.tests\.entorno import .*bash_del_proyecto", re.MULTILINE
-)
+def _lanza_una_shell(codigo: str | bytes) -> bool:
+    """Un test «lanza una shell» si importa o usa `bash_del_proyecto` (el bash de Git).
+
+    Se lee el árbol sintáctico, no el texto: así valen las importaciones partidas en varias
+    líneas, los alias y el acceso por módulo (`entorno.bash_del_proyecto()`), y no cuentan los
+    comentarios ni las cadenas.
+    """
+    for nodo in ast.walk(ast.parse(codigo)):
+        if isinstance(nodo, ast.ImportFrom) and any(
+            a.name == "bash_del_proyecto" for a in nodo.names
+        ):
+            return True
+        if isinstance(nodo, ast.Attribute) and nodo.attr == "bash_del_proyecto":
+            return True
+    return False
+
 
 #: Los que el hito nombra aparte de «los que usan `bash_del_proyecto()`»: aper22 y aper26 ya lo
 #: usan; el de la higiene y el del token del guion (agu5) se piden por su nombre.
@@ -59,7 +72,7 @@ def _tests_que_lanzan_una_shell() -> set[str]:
     return {
         f.relative_to(RAIZ / "server").as_posix()
         for f in TESTS.rglob("test_*.py")
-        if IMPORTA_LA_SHELL.search(f.read_text(encoding="utf-8"))
+        if _lanza_una_shell(f.read_bytes())
     }
 
 
@@ -114,7 +127,7 @@ def test_los_tests_nombrados_estan_y_existen(trabajo) -> None:
 def test_estan_todos_los_tests_que_lanzan_una_shell(trabajo) -> None:
     """Un test nuevo con `bash_del_proyecto()` que no entra aquí es justo el hueco que se cierra."""
     lista = set(_tests_del_paso_de_pytest(trabajo))
-    faltan = sorted(_tests_que_lanzan_una_shell() - lista - {"tests/entorno.py"})
+    faltan = sorted(_tests_que_lanzan_una_shell() - lista)
     assert faltan == [], (
         f"los usan bash_del_proyecto() y no corren en Windows: {faltan}"
     )
@@ -126,3 +139,30 @@ def test_la_documentacion_dice_que_windows_se_comprueba_en_ci() -> None:
         for ruta in ("docs/INSTALACION.md", "CONTRIBUTING.md")
     )
     assert "entorno-windows" in texto
+
+
+@pytest.mark.parametrize(
+    "codigo",
+    [
+        "from server.tests.entorno import bash_del_proyecto\n",
+        "from server.tests.entorno import (\n    otra,\n    bash_del_proyecto,\n)\n",
+        "from server.tests.entorno import bash_del_proyecto as bash\n",
+        "from server.tests import entorno\nentorno.bash_del_proyecto()\n",
+        "import server.tests.entorno as e\ne.bash_del_proyecto()\n",
+    ],
+)
+def test_el_detector_ve_todas_las_formas_de_usar_la_shell(codigo) -> None:
+    assert _lanza_una_shell(codigo)
+
+
+@pytest.mark.parametrize(
+    "codigo",
+    [
+        "# from server.tests.entorno import bash_del_proyecto\n",
+        'TEXTO = "bash_del_proyecto()"\n',
+        "from server.tests.entorno import otra\n",
+    ],
+)
+def test_el_detector_ignora_comentarios_y_cadenas(codigo) -> None:
+    assert not _lanza_una_shell(codigo)
+
