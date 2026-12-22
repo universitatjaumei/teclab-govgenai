@@ -274,3 +274,16 @@ def test_los_bloques_de_instalacion_no_dejan_un_cd_suelto_ni_un_uv_sync_sin_lock
     assert sueltos == [], f"`cd` suelto: {sueltos}"
     sin_lock = [c for c in codigo if c.startswith("uv sync") and "--locked" not in c]
     assert sin_lock == [], f"`uv sync` sin --locked: {sin_lock}"
+
+
+def test_el_healthcheck_de_postgres_prueba_por_tcp() -> None:
+    """`--wait` espera al healthcheck. Sin `-h`, `pg_isready` entra por el socket Unix y da
+    «healthy» mientras el entrypoint ejecuta la inicialización de un volumen nuevo con un
+    servidor temporal que sólo escucha en el socket: la comprobación de la contraseña, que entra
+    por TCP, recibe «Connection refused» (ronda 2, PR #442)."""
+    import yaml
+
+    compose = yaml.safe_load(_texto(RAIZ / "docker-compose.yml"))
+    prueba = " ".join(compose["services"]["postgres"]["healthcheck"]["test"])
+    assert "pg_isready" in prueba
+    assert "-h 127.0.0.1" in prueba, prueba
