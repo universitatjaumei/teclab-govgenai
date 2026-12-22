@@ -238,3 +238,11 @@ def test_postgres_se_levanta_esperando_a_que_acepte_conexiones() -> None:
     levantar = [o for o in _ordenes_del_camino_b() if o.startswith("docker compose up")]
     assert levantar, "el Camino B no levanta Postgres"
     assert all("--wait" in o for o in levantar), levantar
+
+
+def test_ningun_documento_encadena_cd_con_punto_y_coma() -> None:
+    """`cd server; … cd frontend` deja el segundo `cd` en el directorio equivocado: es el defecto
+    del Camino B original, y CONTRIBUTING.md conservaba otra copia (ronda 1, PR #442)."""
+    for ruta in ("README.md", "CONTRIBUTING.md", "server/README.md", "docs/INSTALACION.md"):
+        assert not re.search(r"cd (?:server|frontend);", _texto(RAIZ / ruta)), ruta
+
