@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ast
 import re
+import shlex
 from pathlib import Path
 
 import pytest
@@ -63,9 +64,19 @@ def _pasos_que_ejecutan(trabajo: dict) -> str:
 
 
 def _tests_del_paso_de_pytest(trabajo: dict) -> list[str]:
-    ordenes = [p["run"] for p in trabajo["steps"] if "pytest" in p.get("run", "")]
-    assert len(ordenes) == 1, "debe haber un único paso de pytest"
-    return re.findall(r"tests/[\w/.\-]+\.py", ordenes[0])
+    """Las rutas que `uv run pytest` recibe como argumento; un comentario no cuenta."""
+    ordenes = [
+        linea
+        for paso in trabajo["steps"]
+        for linea in paso.get("run", "").replace("\\\n", "").splitlines()
+        if re.match(r"^\s*uv\s+run\s+pytest(?:\s|$)", linea)
+    ]
+    assert len(ordenes) == 1, "debe haber una única invocación de pytest"
+    return [
+        argumento
+        for argumento in shlex.split(ordenes[0], comments=True)[3:]
+        if re.fullmatch(r"tests/[\w/.\-]+\.py", argumento)
+    ]
 
 
 def _tests_que_lanzan_una_shell() -> set[str]:
@@ -166,3 +177,18 @@ def test_el_detector_ve_todas_las_formas_de_usar_la_shell(codigo) -> None:
 def test_el_detector_ignora_comentarios_y_cadenas(codigo) -> None:
     assert not _lanza_una_shell(codigo)
 
+
+def test_las_rutas_de_pytest_ignoran_los_comentarios() -> None:
+    paso = {
+        "steps": [
+            {
+                "run": (
+                    "uv run pytest -n0 \\\n"
+                    "  tests/a.py \\\n"
+                    "  tests/c.py  # tests/b.py\n"
+                    "# uv run pytest tests/d.py\n"
+                )
+            }
+        ]
+    }
+    assert _tests_del_paso_de_pytest(paso) == ["tests/a.py", "tests/c.py"]
