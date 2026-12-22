@@ -246,3 +246,9 @@ def test_ningun_documento_encadena_cd_con_punto_y_coma() -> None:
     for ruta in ("README.md", "CONTRIBUTING.md", "server/README.md", "docs/INSTALACION.md"):
         assert not re.search(r"cd (?:server|frontend);", _texto(RAIZ / ruta)), ruta
 
+
+def test_el_npmrc_se_nombra_con_su_ruta() -> None:
+    """El `.npmrc` que activa `engine-strict` está en `frontend/`; en la raíz no hay ninguno."""
+    assert not (RAIZ / ".npmrc").exists()
+    requisitos = _requisitos()
+    assert "`frontend/.npmrc`" in requisitos

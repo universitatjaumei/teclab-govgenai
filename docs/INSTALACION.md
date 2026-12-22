@@ -21,7 +21,7 @@ Linux**. Lo único que cambia es cómo se instalan los requisitos:
 | **Git** | [Git for Windows](https://git-scm.com/download/win), que incluye también bash y `openssl` | El paquete `git` de la distribución | Clonar y generar los `.env` |
 | **Docker** con Compose v2 | Docker Desktop | Docker Desktop con la integración de WSL activada para la distribución, o Docker Engine en Linux | La base de datos, el almacenamiento y el sandbox de scripts |
 | **[uv](https://docs.astral.sh/uv/)** | Instalador de uv para Windows | Instalador de uv para Linux | Gestiona los paquetes de Python y el propio Python (3.13, el de `server/.python-version`). **No se usa `pip`** |
-| **Node 24** | La versión de `.nvmrc` | La versión de `.nvmrc` | El frontend. `frontend/package.json` declara `engines` y `.npmrc` activa `engine-strict`: con un Node anterior, `npm` falla y dice qué instalar |
+| **Node 24** | La versión de `.nvmrc` | La versión de `.nvmrc` | El frontend. `frontend/package.json` declara `engines` y `frontend/.npmrc` activa `engine-strict`: con un Node anterior, `npm` falla y dice qué instalar |
 
 **Un único entorno de principio a fin.** En Windows, todo —clonar, instalar, arrancar y probar— se
 hace en Git Bash. En WSL, en su terminal y **con el clon dentro del sistema de ficheros de WSL
