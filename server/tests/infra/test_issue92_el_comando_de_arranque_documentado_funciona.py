@@ -28,6 +28,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 RAIZ = Path(__file__).resolve().parents[3]
 DOCKERFILE = RAIZ / "Dockerfile"
 DOCUMENTOS = (RAIZ / "README.md", RAIZ / "docs" / "INSTALACION.md")
@@ -51,6 +53,50 @@ def _arranques_documentados() -> list[tuple[str, str]]:
         for modulo in _ARRANQUE.findall(doc.read_text(encoding="utf-8")):
             salida.append((doc.name, modulo))
     return salida
+
+
+def _arranques_desde_server(lineas: list[str]) -> list[tuple[int, str]]:
+    """`(número de línea, directorio)` de cada `uvicorn` lanzado desde `server/`.
+
+    Dentro de cada bloque de código, el último `cd` suelto antes del `uvicorn` manda. Un
+    `(cd dir && …)` cambia de directorio sólo dentro de su subshell: no arrastra a las líneas
+    siguientes, pero sí cuenta en la suya, y `(cd server && uvicorn …)` es el defecto de #92.
+    """
+    encontrados: list[tuple[int, str]] = []
+    directorio = ""
+    dentro = False
+    for numero, linea in enumerate(lineas, 1):
+        if linea.strip().startswith("```"):
+            dentro = not dentro
+            directorio = ""
+            continue
+        if not dentro:
+            continue
+        cd = re.search(r"\bcd\s+(\S+)", linea)
+        subshell = linea.lstrip().startswith("(")
+        if cd and not subshell:
+            directorio = cd.group(1)
+        efectivo = cd.group(1) if cd and subshell else directorio
+        if "uvicorn" in linea and efectivo.startswith("server"):
+            encontrados.append((numero, efectivo))
+    return encontrados
+
+
+@pytest.mark.parametrize(
+    ("bloque", "culpables"),
+    [
+        ("(cd server && uv run uvicorn server.app.main:app)", 1),
+        ("cd server\nuv run uvicorn server.app.main:app", 1),
+        ("(cd server && uv run alembic upgrade head)\nuv run uvicorn server.app.main:app", 0),
+        ("(cd frontend && npm test)\nuv run --project server uvicorn server.app.main:app", 0),
+        ("uv run --project server uvicorn server.app.main:app", 0),
+    ],
+)
+def test_el_detector_de_arranques_desde_server_distingue_los_subshells(
+    bloque: str, culpables: int
+) -> None:
+    lineas = ["```bash", *bloque.splitlines(), "```"]
+    assert len(_arranques_desde_server(lineas)) == culpables
 
 
 def test_el_medidor_encuentra_los_dos_lados() -> None:
@@ -86,25 +132,13 @@ def test_ningun_documento_arranca_desde_server() -> None:
     en el camino de importación. Así que no basta con que el módulo cuadre: el bloque tiene que
     ejecutarse desde la raíz.
     """
-    culpables: list[str] = []
-    for doc in DOCUMENTOS:
-        lineas = doc.read_text(encoding="utf-8").splitlines()
-        # Dentro de cada bloque de código, el último `cd` antes del `uvicorn` manda.
-        directorio = ""
-        dentro = False
-        for numero, linea in enumerate(lineas, 1):
-            if linea.strip().startswith("```"):
-                dentro = not dentro
-                directorio = ""
-                continue
-            if not dentro:
-                continue
-            # `(cd frontend && …)` cambia de directorio sólo dentro del subshell: no arrastra.
-            cd = re.search(r"\bcd\s+(\S+)", linea)
-            if cd and not linea.lstrip().startswith("("):
-                directorio = cd.group(1)
-            if "uvicorn" in linea and directorio.startswith("server"):
-                culpables.append(f"{doc.name}:{numero} arranca desde «{directorio}»")
+    culpables = [
+        f"{doc.name}:{numero} arranca desde «{directorio}»"
+        for doc in DOCUMENTOS
+        for numero, directorio in _arranques_desde_server(
+            doc.read_text(encoding="utf-8").splitlines()
+        )
+    ]
     assert culpables == [], (
         "hay un arranque de uvicorn dentro de un bloque que se ha movido a `server/`:\n  "
         + "\n  ".join(culpables)
