@@ -222,3 +222,11 @@ def test_la_estructura_de_modulos_es_la_que_hay_en_el_disco() -> None:
     )
     citados = set(re.search(r"modules/\{([^}]*)\}", linea).group(1).split(","))  # type: ignore[union-attr]
     assert citados == en_disco, f"CONTRIBUTING cita {sorted(citados)} y hay {sorted(en_disco)}"
+
+
+def test_el_hook_de_registro_de_actividad_se_registra_con_uv_run() -> None:
+    """`py -3` no existe en Linux ni en WSL; `uv` es un requisito del proyecto en los tres."""
+    texto = _texto(RAIZ / "docs" / "REGISTRO_ACTIVIDAD_IA.md")
+    orden = re.search(r'"command":\s*"([^"]*registrar_actividad_claude\.py)"', texto)
+    assert orden, "no encuentro la orden del hook en REGISTRO_ACTIVIDAD_IA.md"
+    assert orden.group(1).startswith("uv run "), orden.group(1)
