@@ -90,7 +90,7 @@ def _argumentos_de_pytest(trabajo: dict) -> list[str]:
 
 def _pytest_va_con_n0(trabajo: dict) -> bool:
     argumentos = _argumentos_de_pytest(trabajo)
-    pares = list(zip(argumentos, argumentos[1:]))
+    pares = list(zip(argumentos, argumentos[1:], strict=False))
     return "-n0" in argumentos or ("-n", "0") in pares
 
 
