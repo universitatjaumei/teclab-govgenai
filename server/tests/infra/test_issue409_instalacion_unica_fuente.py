@@ -188,3 +188,17 @@ def test_la_documentacion_dice_que_la_suite_necesita_el_env_y_docker() -> None:
     """Lo que de verdad hace falta antes de `pytest`, y que ningún documento decía."""
     texto = _texto(INSTALACION)
     assert "Antes de `pytest` hacen falta el `.env` y Docker encendido" in texto
+
+
+def test_el_almacen_s3_se_llama_seaweedfs_y_no_minio() -> None:
+    """La tabla de variables llamaba «s3/MinIO» a un almacén que ya es SeaweedFS (#312)."""
+    assert "`s3`/MinIO" not in _texto(INSTALACION)
+    assert "`s3` (SeaweedFS)" in _texto(INSTALACION)
+
+
+def test_el_aviso_de_powershell_distingue_la_version() -> None:
+    """`&&` falta sólo en Windows PowerShell 5.1; PowerShell 7 lo admite."""
+    texto = _texto(INSTALACION)
+    assert "`&&` no existe en PowerShell.**" not in texto
+    assert "Windows PowerShell 5.1" in texto
+    assert "PowerShell 7 sí lo admite" in texto

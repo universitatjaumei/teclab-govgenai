@@ -277,7 +277,7 @@ lo impide mientras no se haga.
 | `DATABASE_URL` · `DATABASE_URL_SYNC` | La base de datos (async y para Alembic). **No hay host ni contraseña en el código** |
 | `ENVIRONMENT` | `development` o `production`. En `development` se siembra la cuenta de desarrollo; en producción **no existe** |
 | `JWT_SECRET_KEY` | Las sesiones. Cámbiala, y rotarla cierra todas las sesiones abiertas |
-| `STORAGE_BACKEND` · `STORAGE_BUCKET` | Dónde van los ficheros: `file`, `s3`/MinIO o `gcs`. Nunca se escribe con `open()` |
+| `STORAGE_BACKEND` · `STORAGE_BUCKET` | Dónde van los ficheros: `file`, `s3` (SeaweedFS) o `gcs`. Nunca se escribe con `open()` |
 | `DEPLOY_MODE` | `cloud`, `edge` o `all` (por omisión). Decide qué routers se registran |
 | `LOCAL_USER_LOGIN_ENABLED` | Contraseña local mientras el SSO institucional no esté conectado |
 | `SAML_*` | El SSO, cuando lo haya |
@@ -334,7 +334,7 @@ máquina, y desde otra se llega con un túnel SSH (`ssh -L 3000:127.0.0.1:3000 �
   Windows, con Git Bash, la generación de los `.env`, `uv sync --locked`, los tests que lanzan una
   shell y el frontend; no ejecuta la suite con Postgres, que corre en Linux. Un test nuevo que use
   `bash_del_proyecto` debe añadirse a su lista, y `test_issue429_ci_comprueba_windows.py` lo exige.
-- **`&&` no existe en PowerShell.** Encadena con `;`.
+- **`&&` no existe en Windows PowerShell 5.1.** Se encadena con `;`. PowerShell 7 sí lo admite.
 - **El servidor de desarrollo y la suite de tests se pelean por la misma base.** Los tests crean
   bases desechables, pero conviene no tener las dos cosas trabajando a la vez sobre `govgenai`.
 - **Si cambias dependencias, el lock va en el mismo commit.** CI instala con `uv sync --locked`, y
