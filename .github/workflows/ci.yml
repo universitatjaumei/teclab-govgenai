@@ -322,6 +322,120 @@ jobs:
           path: server/coverage.xml
           retention-days: 7
 
+  # ---------------------------------------------------------------------------------------
+  # Windows (#429): lo arreglado en el hito de entorno multiplataforma tiene que seguir
+  # arreglado.
+  #
+  # **Por qué existe.** Los demás trabajos corren en Linux, y nada impedía que volviera a entrar
+  # un test o un guion que sólo funciona allí: que funcionara en Windows dependía de que alguien
+  # lo probara a mano. Este trabajo ejecuta, en un runner de Windows y con Git Bash, el camino de
+  # instalación **salvo lo que necesita Postgres**.
+  #
+  # **Qué no ejecuta, y por qué es una decisión y no un olvido.** La suite con base de datos:
+  # los *service containers* sólo existen en runners Linux, y esa suite ya corre en `test` con
+  # `-n0`. Tampoco reproduce los rojos de `bash` → WSL: los runners de Windows no traen una
+  # distribución de WSL (se anota en la PR si la primera ejecución dice otra cosa), y esos los
+  # caza la prohibición estática de `test_suite_hygiene.py`. Este trabajo caza lo demás: CRLF,
+  # rutas `C:\`, permisos, `npm` con `cmd.exe` y tests que dan por hecho Linux.
+  #
+  # **Qué tests corren.** Los que lanzan una shell o dependen del sistema, más la higiene de la
+  # suite y el del token del guion (agu5): de éste sólo corre aquí el test que no necesita base
+  # de datos, el del CRLF del `.gs`, y los demás se omiten sin Postgres. La lista está escrita en
+  # el paso y la vigila
+  # `server/tests/infra/test_issue429_ci_comprueba_windows.py`: un test nuevo que importe
+  # `bash_del_proyecto` y no figure aquí pone ese test en rojo, que es el hueco que se cierra.
+  #
+  # **Los pasos del cliente de la API no están en el esquema de la issue**, y hacen falta: el
+  # cliente generado está en `.gitignore`, así que `npm test` no arranca sin él. Se genera aquí
+  # con el mismo exportador offline y el mismo `orval` que `contract`, lo que además comprueba
+  # esos dos pasos en Windows.
+  #
+  # **Coste.** El repositorio es público, así que los minutos de Windows no se cobran. Corre en
+  # paralelo con el resto (sin `needs`); su duración real consta en la PR de #429.
+  #
+  # **macOS no se añade** (decisión del 2026-12-15): nadie del proyecto tiene un Mac. Cuando lo
+  # haya, se añade `macos-latest` a este trabajo y la construcción de imágenes en arm64.
+  # ---------------------------------------------------------------------------------------
+  entorno-windows:
+    name: Entorno Windows (Git Bash)
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      # Con el `.gitattributes` del hito (#424), el árbol sale en LF y los `.bat` en CRLF.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.24"
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      # La versión de Node sale de `.nvmrc` (#424), que es lo que lee también el desarrollador.
+      - name: Set up Node.js (versión de .nvmrc)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Generar los .env (scripts/generate_env.sh)
+        run: bash scripts/generate_env.sh
+
+      - name: Install backend dependencies (--locked, el lock cuadra con pyproject)
+        run: uv sync --locked --project server
+
+      - name: Tests que lanzan una shell o dependen del sistema
+        working-directory: server
+        run: |
+          uv run pytest \
+            tests/test_entorno.py \
+            tests/infra/test_aper22_el_interruptor_de_extras_se_ejecuta.py \
+            tests/infra/test_aper26_la_exencion_del_dco_no_es_un_comodin.py \
+            tests/infra/test_d0_habilitacion_de_servicios.py \
+            tests/infra/test_d2_secretos.py \
+            tests/infra/test_d4vm_la_maquina.py \
+            tests/infra/test_d6vm_copias_y_vigilancia.py \
+            tests/infra/test_d7_volcado_del_piloto.py \
+            tests/infra/test_d8_dominio_institucional.py \
+            tests/infra/test_env_generator.py \
+            tests/infra/test_issue425_el_clon_no_vive_en_mnt.py \
+            tests/infra/test_issue425_la_contrasena_del_volumen.py \
+            tests/infra/test_issue425_setup_skip_stack_usa_uv.py \
+            tests/infra/test_issue429_ci_comprueba_windows.py \
+            tests/infra/test_la_vigilancia_no_deja_el_token_a_la_vista.py \
+            tests/infra/test_setup_script.py \
+            tests/infra/test_suite_hygiene.py \
+            tests/modules/agentes/test_agu5_token_del_guion.py \
+            -n0 \
+            --no-cov \
+            -v
+
+      - name: Export OpenAPI schema
+        working-directory: server
+        run: uv run python export_openapi.py
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Generate API client
+        working-directory: frontend
+        run: npm run generate:api
+
+      - name: Frontend tests
+        working-directory: frontend
+        run: npm test
+
   contract:
     name: API Contract (OpenAPI → Orval → TypeScript)
     runs-on: ubuntu-latest
