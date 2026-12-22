@@ -65,13 +65,24 @@ def _arranques_desde_server(lineas: list[str]) -> list[tuple[int, str]]:
     encontrados: list[tuple[int, str]] = []
     directorio = ""
     dentro = False
-    for numero, linea in enumerate(lineas, 1):
-        if linea.strip().startswith("```"):
+    pendiente = ""
+    inicio = 0
+    for numero, fisica in enumerate(lineas, 1):
+        if fisica.strip().startswith("```"):
             dentro = not dentro
             directorio = ""
+            pendiente = ""
             continue
         if not dentro:
             continue
+        # Una orden partida con `\` o que acaba en `&&`, `||` o `|` sigue en la línea siguiente.
+        if re.search(r"(\\|&&|\|\||\|)\s*$", fisica):
+            inicio = inicio if pendiente else numero
+            pendiente += re.sub(r"\\\s*$", " ", fisica) + " "
+            continue
+        linea = pendiente + fisica
+        numero = inicio if pendiente else numero
+        pendiente = ""
         cd = re.search(r"\bcd\s+(\S+)", linea)
         subshell = linea.lstrip().startswith("(")
         if cd and not subshell:
@@ -86,6 +97,9 @@ def _arranques_desde_server(lineas: list[str]) -> list[tuple[int, str]]:
     ("bloque", "culpables"),
     [
         ("(cd server && uv run uvicorn server.app.main:app)", 1),
+        ("(cd server && \\\n  uv run uvicorn server.app.main:app --reload)", 1),
+        ("(cd server &&\n  uv run uvicorn server.app.main:app --reload)", 1),
+        ("uv run --project server \\\n  uvicorn server.app.main:app", 0),
         ("cd server\nuv run uvicorn server.app.main:app", 1),
         ("(cd server && uv run alembic upgrade head)\nuv run uvicorn server.app.main:app", 0),
         ("(cd frontend && npm test)\nuv run --project server uvicorn server.app.main:app", 0),
