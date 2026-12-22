@@ -94,6 +94,15 @@ def _pytest_va_con_n0(trabajo: dict) -> bool:
     return "-n0" in argumentos or ("-n", "0") in pares
 
 
+def _opciones_que_excluyen(trabajo: dict) -> list[str]:
+    """Opciones de pytest que dejan tests fuera: sus rutas figurarían en la lista sin correr."""
+    return [
+        argumento
+        for argumento in _argumentos_de_pytest(trabajo)
+        if re.match(r"(--ignore|--deselect|-k|-m)(=|$)", argumento)
+    ]
+
+
 def _tests_del_paso_de_pytest(trabajo: dict) -> list[str]:
     """Las rutas que `uv run pytest` recibe como argumento; un comentario no cuenta."""
     return [
@@ -146,6 +155,10 @@ def test_ejecuta_el_frontend(trabajo) -> None:
 
 def test_pytest_va_con_n0_como_en_el_resto_de_ci(trabajo) -> None:
     assert _pytest_va_con_n0(trabajo)
+
+
+def test_pytest_ejecuta_toda_la_lista_sin_excluir_nada(trabajo) -> None:
+    assert _opciones_que_excluyen(trabajo) == []
 
 
 def test_los_tests_nombrados_estan_y_existen(trabajo) -> None:
@@ -246,3 +259,16 @@ def test_las_ordenes_ignoran_los_comentarios() -> None:
     assert "npm ci" in ordenes
     assert "uv sync --locked" not in ordenes
     assert "npm test" not in ordenes
+
+
+@pytest.mark.parametrize(
+    "opcion",
+    ["--ignore tests/b.py", "--ignore=tests/b.py", "--deselect tests/b.py::t", "-k algo", "-m algo"],
+)
+def test_pytest_no_se_salta_tests_con_opciones_de_exclusion(opcion) -> None:
+    trabajo = _trabajo_con(f"uv run pytest -n0 tests/a.py {opcion}\n")
+    assert _opciones_que_excluyen(trabajo) != []
+
+
+def test_pytest_sin_exclusiones_no_se_marca() -> None:
+    assert _opciones_que_excluyen(_trabajo_con("uv run pytest -n0 --no-cov -v tests/a.py\n")) == []
