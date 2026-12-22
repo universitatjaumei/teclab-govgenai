@@ -16,9 +16,10 @@ porque el paquete importable es `server.app` y la raíz tiene que estar en `sys.
 ## Tests
 
 ```bash
-uv run pytest tests              # desde Git Bash, no desde PowerShell
+uv run pytest tests
 ```
 
-`tests/infra/test_setup_script.py` invoca `bash`, que en PowerShell resuelve al lanzador de WSL y
-da falsos rojos. CI corre con `-n0` a propósito: el paralelismo esconde el estado filtrado entre
-tests.
+Necesita el `.env` generado y Docker encendido (`../docs/INSTALACION.md` §3). Los tests que
+ejecutan un guion localizan por su cuenta el bash de Git en Windows (`tests/entorno.py`), así que
+valen desde cualquier terminal. CI corre con `-n0` a propósito: el paralelismo esconde el estado
+filtrado entre tests.

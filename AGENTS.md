@@ -76,7 +76,7 @@ Razones en `docs/MARCO_DESARROLLO_AGENTICO.md` §7.3; la mecánica de las ramas 
 | **Al cerrar el prompt** | Los directorios que el prompt toca + `server/tests/infra/test_suite_hygiene.py` | segundos a 1 min |
 | **Al cerrar el bloque** | `uv run pytest tests` completo desde `server/`, **en bash** | minutos a una hora |
 
-- **En bash, no en PowerShell**: `test_setup_script.py` invoca `bash`. En Windows, **Git Bash**, porque en PowerShell `bash` resuelve al lanzador de WSL y da rojos de entorno.
+- **Los tests que ejecutan un guion localizan su propio bash** (`server/tests/entorno.py`): en Windows, el de Git for Windows y nunca el lanzador de WSL de `System32`; en Linux y WSL, el del `PATH`. `GOVGENAI_BASH` fija la ruta a mano si no lo encuentran. La suite no depende de la terminal desde la que se lance, pero sí necesita el `.env` y Docker encendido.
 - **CI corre con `-n0` a propósito.** No añadas `-n auto` a CI.
 - **Si una cifra de tests no se ha medido, no se reporta como medida.**
 
@@ -136,7 +136,7 @@ El proyecto se desarrolla en Linux, macOS, WSL o Windows. Los guiones de `script
 
 - **En la documentación, órdenes de bash con rutas relativas a la raíz del repositorio** (`cd frontend && npm test`), nunca la ruta del equipo de nadie.
 - **No uses `cd` para salir de la raíz del proyecto** (entrar en un subdirectorio, como en el ejemplo, sí vale), y para inspeccionar carpetas prefiere las herramientas `Glob` y `Read` antes que `ls` o `dir`.
-- **En Windows, Git Bash para todo lo que sea bash**: los guiones de `scripts/` y la suite (ver «Qué tests ejecutar»).
+- **En Windows, Git Bash para todo lo que sea bash**: los guiones de `scripts/` y las órdenes de la documentación.
 - **En Windows PowerShell 5.1 no existe `&&`** y da error de parseo: encadena con `;`, o con `A; if ($?) { B }` si B sólo debe correr cuando A acaba bien. PowerShell 7 sí lo tiene.
 - Las rutas y la shell del equipo de cada persona van en sus instrucciones personales (`~/.claude/CLAUDE.md` o el equivalente de su agente), no aquí.
 

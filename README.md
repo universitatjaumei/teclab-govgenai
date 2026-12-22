@@ -117,13 +117,10 @@ la instalación**: lo que decide el extra es si la pila local está disponible.
 
 ## Tests
 
-```bash
-cd server;   uv run pytest tests          # desde Git Bash, no PowerShell
-cd frontend; npm test
-```
-
-El detalle de por qué Git Bash, y qué subconjunto corresponde a cada momento, está en
-`AGENTS.md`. **TDD es obligatorio**: el test va antes del código.
+La suite del servidor (`uv run pytest tests`, desde `server/`) y la del frontend (`npm test`,
+desde `frontend/`) necesitan el `.env` generado y Docker encendido; el procedimiento completo está
+en [`docs/INSTALACION.md`](docs/INSTALACION.md) §3. Qué subconjunto corresponde a cada momento está
+en `AGENTS.md`. **TDD es obligatorio**: el test va antes del código.
 
 ## El contrato es la fuente de verdad
 

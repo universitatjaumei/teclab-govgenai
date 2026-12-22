@@ -327,8 +327,9 @@ máquina, y desde otra se llega con un túnel SSH (`ssh -L 3000:127.0.0.1:3000 �
 - **El primer arranque con modelos locales tarda minutos.** No está colgado: está cargando BGE-M3.
   Hasta `Application startup complete`, no responde.
 - **El servicio de Postgres se llama `postgres`, no `db`.**
-- **En Windows, la suite se ejecuta desde Git Bash.** Desde PowerShell, `test_setup_script.py`
-  invoca `bash`, que resuelve al lanzador de WSL y da diez rojos de entorno.
+- **La suite necesita el `.env` y Docker encendido**, y no depende de la terminal desde la que se
+  lance: los tests que ejecutan un guion localizan por su cuenta el bash de Git en Windows, nunca el
+  lanzador de WSL de `System32`.
 - **Windows se comprueba en CI.** El trabajo `entorno-windows` de `ci.yml` ejecuta en un runner de
   Windows, con Git Bash, la generación de los `.env`, `uv sync --locked`, los tests que lanzan una
   shell y el frontend; no ejecuta la suite con Postgres, que corre en Linux. Un test nuevo que use

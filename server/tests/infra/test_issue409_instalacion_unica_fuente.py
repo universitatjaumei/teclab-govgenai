@@ -156,3 +156,35 @@ def test_readme_y_server_readme_enlazan_a_instalacion() -> None:
 
 def test_el_readme_no_usa_en_absoluto_como_calco() -> None:
     assert "en absoluto" not in _texto(RAIZ / "README.md")
+
+
+#: Documentos que presentaban «la suite, desde Git Bash» como remedio. Es falso desde #423: en
+#: un Windows con WSL, el `bash` de `System32` es el lanzador de WSL, pero los tests que ejecutan
+#: un guion localizan por su cuenta el de Git (`server/tests/entorno.py`).
+_DOCUMENTOS_DEL_REMEDIO = (
+    "AGENTS.md",
+    "README.md",
+    "server/README.md",
+    "docs/INSTALACION.md",
+    "docs/ESPECIFICACIONES.md",
+)
+_REMEDIO_FALSO = re.compile(
+    r"desde Git Bash,? no|se ejecuta\s+\*\*desde Git Bash|resuelve(?:n)? al lanzador de WSL"
+    r"|da (?:diez )?rojos de entorno",
+    re.IGNORECASE,
+)
+
+
+def test_ningun_documento_presenta_git_bash_como_remedio_de_la_suite() -> None:
+    culpables = [
+        f"{ruta}: «{encontrado.group(0)}»"
+        for ruta in _DOCUMENTOS_DEL_REMEDIO
+        if (encontrado := _REMEDIO_FALSO.search(_texto(RAIZ / ruta)))
+    ]
+    assert culpables == [], culpables
+
+
+def test_la_documentacion_dice_que_la_suite_necesita_el_env_y_docker() -> None:
+    """Lo que de verdad hace falta antes de `pytest`, y que ningún documento decía."""
+    texto = _texto(INSTALACION)
+    assert "Antes de `pytest` hacen falta el `.env` y Docker encendido" in texto
