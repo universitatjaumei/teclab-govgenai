@@ -148,7 +148,7 @@ desde la raíz del repositorio.
 git clone https://github.com/universitatjaumei/teclab-govgenai.git && cd teclab-govgenai
 git switch desarrollo
 scripts/generate_env.sh                                   # .env, server/.env y frontend/.env
-docker compose up -d postgres                             # el servicio se llama `postgres`, no `db`
+docker compose up -d --wait postgres                      # espera al healthcheck; el servicio se llama `postgres`, no `db`
 scripts/comprobar_entorno.sh contrasena                   # la contraseña del .env es la del volumen
 uv sync --locked --project server                         # ver §4 antes de añadir --extra local-models
 (cd server && uv run alembic upgrade head)

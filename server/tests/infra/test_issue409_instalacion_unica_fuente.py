@@ -230,3 +230,11 @@ def test_el_hook_de_registro_de_actividad_se_registra_con_uv_run() -> None:
     orden = re.search(r'"command":\s*"([^"]*registrar_actividad_claude\.py)"', texto)
     assert orden, "no encuentro la orden del hook en REGISTRO_ACTIVIDAD_IA.md"
     assert orden.group(1).startswith("uv run "), orden.group(1)
+
+
+def test_postgres_se_levanta_esperando_a_que_acepte_conexiones() -> None:
+    """Sin `--wait`, la comprobación de la contraseña corre con un volumen nuevo antes de que
+    Postgres acepte conexiones y da «Connection refused» (ronda 1 del Prompt 43, PR #442)."""
+    levantar = [o for o in _ordenes_del_camino_b() if o.startswith("docker compose up")]
+    assert levantar, "el Camino B no levanta Postgres"
+    assert all("--wait" in o for o in levantar), levantar
