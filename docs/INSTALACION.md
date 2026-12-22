@@ -123,60 +123,63 @@ para comprobar que todo responde; **no sirve como punto de partida de nada real*
 
 ## 3. Camino B — montar el entorno de desarrollo
 
-Aquí los contenedores son sólo la infraestructura y la aplicación corre en tu máquina, que es lo
-que permite recargar en caliente y depurar.
+Aquí los contenedores son sólo la infraestructura y la aplicación corre en la máquina de quien
+desarrolla, que es lo que permite recargar en caliente y depurar. El camino es el mismo en
+Windows (Git Bash) y en WSL o Linux: un único bloque de órdenes, que se ejecuta de arriba abajo
+desde la raíz del repositorio.
 
 ```bash
-scripts/generate_env.sh
-docker compose up -d postgres            # el servicio se llama `postgres`, no `db`
-cd server
-uv sync                                  # ver §4 antes de decidir si añades --extra local-models
-uv run alembic upgrade head
-cd ..                                    # el backend arranca DESDE LA RAÍZ
+git clone https://github.com/universitatjaumei/teclab-govgenai.git && cd teclab-govgenai
+git switch desarrollo
+scripts/generate_env.sh                                   # .env, server/.env y frontend/.env
+docker compose up -d postgres                             # el servicio se llama `postgres`, no `db`
+scripts/comprobar_entorno.sh contrasena                   # la contraseña del .env es la del volumen
+uv sync --locked --project server                         # ver §4 antes de añadir --extra local-models
+(cd server && uv run alembic upgrade head)
+uv run --project server python server/export_openapi.py   # deja openapi.json también en frontend/
+(cd frontend && npm ci && npm run generate:api)           # el cliente de la API no viaja en el repositorio
+# comprobar, con Docker encendido y el .env generado
+(cd server && uv run pytest tests)
+(cd frontend && npm test)
+# arrancar, cada servidor en su terminal
 uv run --project server uvicorn server.app.main:app --port 8000
+(cd frontend && npm run dev)                              # http://localhost:5173
 ```
 
-> **Por qué desde la raíz y con `server.app.main:app`.** La aplicación importa `server.*` en
-> absoluto y necesita la raíz en el camino de importación. Ejecutado desde `server/` —como decía
-> este documento hasta el 2026-09-23— falla con `ModuleNotFoundError: No module named 'server'`,
-> que es un error sin pista de que la causa es el directorio.
->
-> Es el mismo módulo y el mismo directorio que usa la imagen de producción, y eso se comprueba:
-> `test_issue92_el_comando_de_arranque_documentado_funciona.py` cruza este comando con el `CMD`
-> del `Dockerfile`, para que no puedan volver a separarse.
+**Antes de `pytest` hacen falta el `.env` y Docker encendido.** Sin el `.env`, la suite no sabe a
+qué base conectarse; con Docker parado, los tests que usan Postgres fallan o se omiten. Los tests
+crean sus propias bases desechables, pero dentro del mismo servidor `postgres`.
 
-Y el frontend, en otra terminal:
+**Si `scripts/comprobar_entorno.sh contrasena` avisa de que la contraseña no coincide**, es que el
+volumen de Postgres (`ai_agents_hub_postgres_data`) se creó antes con otra: Postgres sólo fija la
+contraseña al crear el volumen. El guion explica las dos salidas, con las órdenes escritas, y
+**nunca borra el volumen por su cuenta**: borrarlo destruye los datos que contenga.
 
-```bash
-cd frontend
-npm install
-npm run generate:api                     # OBLIGATORIO en un clon nuevo, ver abajo
-npm run dev                              # http://localhost:5173
-```
+**El backend se arranca desde la raíz y con `server.app.main:app`.** El paquete importable se
+llama `server` y la raíz del repositorio debe estar en el camino de importación. Desde `server/`
+falla con `ModuleNotFoundError: No module named 'server'`, un error que no indica que la causa es
+el directorio. Es el mismo módulo y el mismo directorio que usa la imagen de producción:
+`test_issue92_el_comando_de_arranque_documentado_funciona.py` cruza este comando con el `CMD` del
+`Dockerfile`, para que no puedan volver a separarse.
 
-**`npm run generate:api` no es opcional la primera vez.** El cliente TypeScript de la API lo
-genera Orval desde `openapi.json` y **no viaja en el repositorio** —está en `.gitignore` a
-propósito: es código generado, no código que se edita—. Sin ese paso, `npm run dev` falla con
-veinte «Cannot find module `@/shared/api/generated/...`», que no es un problema del frontend sino
-la arquitectura *contract-first* diciendo que el contrato se genera. El primer despliegue en GCP
-murió exactamente ahí.
+**Qué se ve al arrancar.** `GET http://localhost:8000/` devuelve 404 con
+`{"detail":{"code":"NOT_FOUND",…}}`: la aplicación no tiene ninguna ruta en `/`, y no indica un
+fallo. La comprobación es `GET /health`, que devuelve `{"status":"healthy"}`. La documentación
+interactiva de la API está en `http://localhost:8000/docs`.
 
-Necesita el `openapi.json`, que lo exporta el backend:
+**El cliente de la API se genera, no se versiona.** Orval lo deriva de `openapi.json`, que exporta
+el backend, y `frontend/src/shared/api/generated/` está en `.gitignore` a propósito: es código
+generado. Por eso `export_openapi.py` va antes de `npm run generate:api`. Sin ese orden,
+`generate:api` falla con `ENOENT … openapi.json` y `npm run dev` con veinte «Cannot find module
+`@/shared/api/generated/…`», que no es un problema del frontend sino la arquitectura
+*contract-first* indicando que el contrato falta. Los dos pasos se repiten **cada vez que cambie la
+API**, y un trabajo de CI se pone rojo si el cliente generado no cuadra con el contrato.
 
-```bash
-cd server;   uv run python export_openapi.py
-cd frontend; npm run generate:api
-```
-
-Hay que repetirlo **cada vez que cambie la API**. Un trabajo de CI se pone rojo si el cliente
-generado no cuadra con el contrato.
-
-En Windows, `arranque.bat` levanta el backend y el frontend, pero **no genera el cliente**: eso se
-hace una vez, a mano.
+En Windows, `arranque.bat` levanta el backend y el frontend de una vez, pero no genera el
+cliente: se hace una vez con las dos órdenes anteriores.
 
 `docker-compose.yml` levanta además `s3`, `clickhouse`, `redis`, `langfuse`, `langfuse-worker` y
-`script-sandbox`
-si los necesitas; `postgres` es el único imprescindible para arrancar.
+`script-sandbox` para quien los necesite; `postgres` es el único imprescindible para arrancar.
 
 ---
 
@@ -289,7 +292,7 @@ En el Compose de producción lo hace el servicio `migrate` antes de que arranque
 ## 7. Comprobar que ha salido bien
 
 ```bash
-curl http://localhost:8000/health        # {"status": "ok"}
+curl http://localhost:8000/health        # {"status":"healthy"}
 ```
 
 Y en el navegador: entra en `http://localhost:5173` (desarrollo) o en el puerto 80 (producción),

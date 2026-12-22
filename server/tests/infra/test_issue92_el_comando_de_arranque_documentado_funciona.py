@@ -97,8 +97,9 @@ def test_ningun_documento_arranca_desde_server() -> None:
                 continue
             if not dentro:
                 continue
+            # `(cd frontend && …)` cambia de directorio sólo dentro del subshell: no arrastra.
             cd = re.search(r"\bcd\s+(\S+)", linea)
-            if cd:
+            if cd and not linea.lstrip().startswith("("):
                 directorio = cd.group(1)
             if "uvicorn" in linea and directorio.startswith("server"):
                 culpables.append(f"{doc.name}:{numero} arranca desde «{directorio}»")

@@ -1,0 +1,91 @@
+"""#409 — `docs/INSTALACION.md` es la única fuente de la instalación y su Camino B funciona.
+
+El Camino B, en el orden en que estaba escrito, fallaba en un clon nuevo: `generate:api` iba antes
+de exportar el contrato, un `cd` dejaba el siguiente en el directorio equivocado y la comprobación
+decía `ok` donde la aplicación dice `healthy`. Cada caso de aquí cierra una de esas formas de
+volver a fallar.
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[3]
+INSTALACION = RAIZ / "docs" / "INSTALACION.md"
+MAIN = RAIZ / "server" / "app" / "main.py"
+
+
+def _texto(ruta: Path) -> str:
+    return ruta.read_text(encoding="utf-8")
+
+
+def _seccion(texto: str, encabezado: str) -> str:
+    """El cuerpo de la sección `## encabezado…`, hasta la siguiente `## `."""
+    coincidencia = re.search(
+        rf"^## {re.escape(encabezado)}.*?$(.*?)(?=^## |\Z)", texto, re.DOTALL | re.MULTILINE
+    )
+    assert coincidencia, f"no encuentro la sección «{encabezado}» en {INSTALACION.name}"
+    return coincidencia.group(1)
+
+
+def _ordenes_del_camino_b() -> list[str]:
+    """Las líneas de órdenes del primer bloque de código del Camino B, sin comentarios."""
+    cuerpo = _seccion(_texto(INSTALACION), "3. Camino B")
+    bloque = re.search(r"```bash\n(.*?)```", cuerpo, re.DOTALL)
+    assert bloque, "el Camino B no tiene un bloque de órdenes"
+    return [
+        linea.split("#", 1)[0].strip()
+        for linea in bloque.group(1).splitlines()
+        if linea.split("#", 1)[0].strip()
+    ]
+
+
+def test_el_camino_b_es_un_unico_bloque_que_parte_del_clon() -> None:
+    ordenes = _ordenes_del_camino_b()
+    assert ordenes[0].startswith("git clone "), ordenes[0]
+    assert ordenes[1] == "git switch desarrollo", ordenes[1]
+    cuerpo = _seccion(_texto(INSTALACION), "3. Camino B")
+    assert cuerpo.count("```bash") == 1, "el Camino B vuelve a estar partido en varios bloques"
+
+
+def test_el_contrato_se_exporta_antes_de_generar_el_cliente() -> None:
+    """Sin `openapi.json`, `generate:api` falla con ENOENT y `npm run dev` con un error de Vite."""
+    ordenes = _ordenes_del_camino_b()
+    exportar = next(i for i, o in enumerate(ordenes) if "export_openapi.py" in o)
+    generar = next(i for i, o in enumerate(ordenes) if "generate:api" in o)
+    assert exportar < generar, "`generate:api` va antes de exportar el contrato"
+
+
+def test_ningun_cd_del_camino_b_arrastra_al_siguiente_comando() -> None:
+    """`cd server; …` seguido de `cd frontend` falla: ya se está en `server/`."""
+    sueltos = [o for o in _ordenes_del_camino_b() if re.match(r"cd\s", o)]
+    assert sueltos == [], f"`cd` fuera de un subshell: {sueltos}; usar `(cd dir && orden)`"
+
+
+def test_antes_de_migrar_se_comprueba_la_contrasena_del_volumen() -> None:
+    ordenes = _ordenes_del_camino_b()
+    comprobar = next(i for i, o in enumerate(ordenes) if "comprobar_entorno.sh contrasena" in o)
+    migrar = next(i for i, o in enumerate(ordenes) if "alembic upgrade" in o)
+    assert comprobar < migrar
+
+
+def test_health_dice_lo_que_devuelve_la_aplicacion() -> None:
+    en_el_codigo = re.search(
+        r"async def health\(\).*?return \{\"status\": \"(\w+)\"\}", _texto(MAIN), re.DOTALL
+    )
+    assert en_el_codigo, "no encuentro `health()` en main.py"
+    documentados = re.findall(r'\{"status":\s*"(\w+)"\}', _texto(INSTALACION))
+    assert documentados, "INSTALACION.md no dice qué devuelve /health"
+    assert set(documentados) == {en_el_codigo.group(1)}, documentados
+
+
+def test_la_raiz_sin_ruta_se_explica() -> None:
+    """`GET /` da 404 y quien acaba de arrancar el backend no sabe si funciona."""
+    texto = _texto(INSTALACION)
+    assert "devuelve 404" in texto and "ninguna ruta en `/`" in texto, (
+        "INSTALACION.md no explica que `/` no tiene ruta y devuelve 404"
+    )
+
+
+def test_ningun_documento_usa_en_absoluto_como_calco_de_imports_absolutos() -> None:
+    assert "en absoluto" not in _texto(INSTALACION)
