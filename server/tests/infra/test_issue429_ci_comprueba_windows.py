@@ -103,6 +103,24 @@ def _opciones_que_excluyen(trabajo: dict) -> list[str]:
     ]
 
 
+def _lo_que_tapa_un_fallo(trabajo: dict) -> list[str]:
+    """Lo que dejaría el trabajo en verde con tests en rojo: `continue-on-error` o un `||`."""
+    tapan = []
+    if trabajo.get("continue-on-error"):
+        tapan.append("continue-on-error en el trabajo")
+    tapan += [
+        f"continue-on-error en el paso {paso.get('name', paso.get('run', '?'))!r}"
+        for paso in trabajo["steps"]
+        if paso.get("continue-on-error")
+    ]
+    tapan += [
+        f"`||` en {orden!r}"
+        for orden in _ordenes_que_se_ejecutan(trabajo)
+        if re.search(r"(^|\s)\|\|(\s|$)", orden)
+    ]
+    return tapan
+
+
 def _tests_del_paso_de_pytest(trabajo: dict) -> list[str]:
     """Las rutas que `uv run pytest` recibe como argumento; un comentario no cuenta."""
     return [
@@ -155,6 +173,10 @@ def test_ejecuta_el_frontend(trabajo) -> None:
 
 def test_pytest_va_con_n0_como_en_el_resto_de_ci(trabajo) -> None:
     assert _pytest_va_con_n0(trabajo)
+
+
+def test_un_fallo_de_los_tests_pone_el_trabajo_en_rojo(trabajo) -> None:
+    assert _lo_que_tapa_un_fallo(trabajo) == []
 
 
 def test_pytest_ejecuta_toda_la_lista_sin_excluir_nada(trabajo) -> None:
@@ -272,3 +294,21 @@ def test_pytest_no_se_salta_tests_con_opciones_de_exclusion(opcion) -> None:
 
 def test_pytest_sin_exclusiones_no_se_marca() -> None:
     assert _opciones_que_excluyen(_trabajo_con("uv run pytest -n0 --no-cov -v tests/a.py\n")) == []
+
+
+@pytest.mark.parametrize(
+    "trabajo",
+    [
+        {"continue-on-error": True, "steps": [{"run": "uv run pytest -n0 tests/a.py"}]},
+        {"steps": [{"continue-on-error": True, "run": "npm test"}]},
+        {"steps": [{"run": "uv run pytest -n0 tests/a.py || true"}]},
+        {"steps": [{"run": "npm test ||\n  echo ignorado"}]},
+    ],
+)
+def test_se_detecta_lo_que_tapa_un_fallo(trabajo) -> None:
+    assert _lo_que_tapa_un_fallo(trabajo) != []
+
+
+def test_un_trabajo_limpio_no_se_marca() -> None:
+    trabajo = {"steps": [{"run": "uv run pytest -n0 tests/a.py && npm test"}]}
+    assert _lo_que_tapa_un_fallo(trabajo) == []
