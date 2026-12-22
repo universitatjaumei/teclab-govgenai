@@ -248,8 +248,9 @@ def test_ningun_documento_encadena_cd_con_punto_y_coma() -> None:
 
 
 def test_el_npmrc_se_nombra_con_su_ruta() -> None:
-    """El `.npmrc` que activa `engine-strict` está en `frontend/`; en la raíz no hay ninguno."""
-    assert not (RAIZ / ".npmrc").exists()
+    """El documento afirma que `frontend/.npmrc` activa `engine-strict`: que sea verdad."""
+    npmrc = _texto(RAIZ / "frontend" / ".npmrc")
+    assert re.search(r"^engine-strict\s*=\s*true\s*$", npmrc, re.MULTILINE)
     requisitos = _requisitos()
     assert "`frontend/.npmrc`" in requisitos
 
