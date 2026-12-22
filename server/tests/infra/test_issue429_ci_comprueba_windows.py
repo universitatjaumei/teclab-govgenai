@@ -59,22 +59,46 @@ def trabajo() -> dict:
     return flujo["jobs"]["entorno-windows"]
 
 
-def _pasos_que_ejecutan(trabajo: dict) -> str:
-    return "\n".join(p["run"] for p in trabajo["steps"] if "run" in p)
+def _ordenes_que_se_ejecutan(trabajo: dict) -> list[str]:
+    """Las órdenes de los pasos `run:` tal como las lee bash: sin comentarios ni continuaciones.
+
+    Todo aserto sobre lo que el trabajo ejecuta parte de aquí, no del texto en bruto del bloque:
+    un `# npm test` o un `-n auto  # antes -n0` no deben dar por buena una orden que no corre.
+    """
+    ordenes = []
+    for paso in trabajo["steps"]:
+        for linea in paso.get("run", "").replace("\\\n", "").splitlines():
+            palabras = shlex.split(linea, comments=True)
+            if palabras:
+                ordenes.append(" ".join(palabras))
+    return ordenes
+
+
+def _se_ejecuta(trabajo: dict, fragmento: str) -> bool:
+    return any(fragmento in orden for orden in _ordenes_que_se_ejecutan(trabajo))
+
+
+def _argumentos_de_pytest(trabajo: dict) -> list[str]:
+    ordenes = [
+        orden.split()
+        for orden in _ordenes_que_se_ejecutan(trabajo)
+        if re.match(r"uv run pytest(\s|$)", orden)
+    ]
+    assert len(ordenes) == 1, "debe haber una única invocación de pytest"
+    return ordenes[0][3:]
+
+
+def _pytest_va_con_n0(trabajo: dict) -> bool:
+    argumentos = _argumentos_de_pytest(trabajo)
+    pares = list(zip(argumentos, argumentos[1:]))
+    return "-n0" in argumentos or ("-n", "0") in pares
 
 
 def _tests_del_paso_de_pytest(trabajo: dict) -> list[str]:
     """Las rutas que `uv run pytest` recibe como argumento; un comentario no cuenta."""
-    ordenes = [
-        linea
-        for paso in trabajo["steps"]
-        for linea in paso.get("run", "").replace("\\\n", "").splitlines()
-        if re.match(r"^\s*uv\s+run\s+pytest(?:\s|$)", linea)
-    ]
-    assert len(ordenes) == 1, "debe haber una única invocación de pytest"
     return [
         argumento
-        for argumento in shlex.split(ordenes[0], comments=True)[3:]
+        for argumento in _argumentos_de_pytest(trabajo)
         if re.fullmatch(r"tests/[\w/.\-]+\.py", argumento)
     ]
 
@@ -111,20 +135,17 @@ def test_prepara_uv_y_node_como_el_resto_del_repositorio(trabajo) -> None:
 
 
 def test_genera_el_env_e_instala_con_el_lock(trabajo) -> None:
-    ordenes = _pasos_que_ejecutan(trabajo)
-    assert "scripts/generate_env.sh" in ordenes
-    assert "uv sync --locked" in ordenes
+    assert _se_ejecuta(trabajo, "scripts/generate_env.sh")
+    assert _se_ejecuta(trabajo, "uv sync --locked")
 
 
 def test_ejecuta_el_frontend(trabajo) -> None:
-    ordenes = _pasos_que_ejecutan(trabajo)
-    assert re.search(r"npm ci", ordenes)
-    assert re.search(r"npm test", ordenes)
+    assert _se_ejecuta(trabajo, "npm ci")
+    assert _se_ejecuta(trabajo, "npm test")
 
 
 def test_pytest_va_con_n0_como_en_el_resto_de_ci(trabajo) -> None:
-    orden = next(p["run"] for p in trabajo["steps"] if "pytest" in p.get("run", ""))
-    assert re.search(r"(^|\s)-n\s?0(\s|$)", orden)
+    assert _pytest_va_con_n0(trabajo)
 
 
 def test_los_tests_nombrados_estan_y_existen(trabajo) -> None:
@@ -192,3 +213,36 @@ def test_las_rutas_de_pytest_ignoran_los_comentarios() -> None:
         ]
     }
     assert _tests_del_paso_de_pytest(paso) == ["tests/a.py", "tests/c.py"]
+
+
+def _trabajo_con(*bloques: str) -> dict:
+    return {"steps": [{"run": b} for b in bloques]}
+
+
+@pytest.mark.parametrize(
+    "bloque",
+    [
+        "uv run pytest -n auto  # antes -n0\n",
+        "uv run pytest -n auto \\\n  tests/a.py  # -n0\n",
+        "# uv run pytest -n0 tests/a.py\nuv run pytest tests/a.py\n",
+    ],
+)
+def test_el_n0_no_se_lee_de_un_comentario(bloque) -> None:
+    assert not _pytest_va_con_n0(_trabajo_con(bloque))
+
+
+@pytest.mark.parametrize(
+    "bloque", ["uv run pytest -n0 tests/a.py\n", "uv run pytest -n 0 tests/a.py\n"]
+)
+def test_el_n0_se_reconoce_en_las_dos_formas(bloque) -> None:
+    assert _pytest_va_con_n0(_trabajo_con(bloque))
+
+
+def test_las_ordenes_ignoran_los_comentarios() -> None:
+    trabajo = _trabajo_con(
+        "# uv sync --locked\nnpm ci  # npm test\ncd frontend && npm run generate:api\n"
+    )
+    ordenes = _ordenes_que_se_ejecutan(trabajo)
+    assert "npm ci" in ordenes
+    assert "uv sync --locked" not in ordenes
+    assert "npm test" not in ordenes
