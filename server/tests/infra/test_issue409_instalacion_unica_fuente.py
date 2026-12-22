@@ -118,3 +118,41 @@ def test_los_puertos_80_y_443_se_dicen_entre_los_requisitos_de_ejecutar_la_app()
     requisitos = _requisitos()
     for dato in ("80", "443", "netstat", "ss -ltn"):
         assert dato in requisitos, f"falta «{dato}» en los requisitos"
+
+
+#: Órdenes del arranque de desarrollo. Escritas en dos sitios, una se queda atrás sin que nadie
+#: lo note: es lo que pasó con `/health`, el orden de `generate:api` y el `cd` de `export_openapi`.
+_ORDENES_DEL_ARRANQUE = (
+    "uvicorn",
+    "alembic upgrade",
+    "docker compose up",
+    "generate:api",
+    "export_openapi",
+    "npm install",
+    "npm ci",
+    "uv sync",
+)
+
+_DOCUMENTOS_QUE_SOLO_ENLAZAN = (RAIZ / "README.md", RAIZ / "server" / "README.md")
+
+
+def test_readme_y_server_readme_no_repiten_el_arranque() -> None:
+    repetidas = [
+        f"{ruta.relative_to(RAIZ).as_posix()}: {orden}"
+        for ruta in _DOCUMENTOS_QUE_SOLO_ENLAZAN
+        for orden in _ORDENES_DEL_ARRANQUE
+        if orden in _texto(ruta)
+    ]
+    assert repetidas == [], (
+        f"el arranque está escrito fuera de INSTALACION.md: {repetidas}. "
+        "Esos documentos sólo enlazan: `docs/INSTALACION.md` es la única fuente."
+    )
+
+
+def test_readme_y_server_readme_enlazan_a_instalacion() -> None:
+    for ruta in _DOCUMENTOS_QUE_SOLO_ENLAZAN:
+        assert "docs/INSTALACION.md" in _texto(ruta), ruta.relative_to(RAIZ).as_posix()
+
+
+def test_el_readme_no_usa_en_absoluto_como_calco() -> None:
+    assert "en absoluto" not in _texto(RAIZ / "README.md")

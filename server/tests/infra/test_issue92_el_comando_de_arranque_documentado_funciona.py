@@ -56,8 +56,10 @@ def _arranques_documentados() -> list[tuple[str, str]]:
 def test_el_medidor_encuentra_los_dos_lados() -> None:
     """Un guardarraíl que no encuentra comandos pasa en verde sin comprobar nada."""
     assert _modulo_del_dockerfile()
-    assert len(_arranques_documentados()) >= 2, (
-        f"sólo veo {_arranques_documentados()} invocaciones de uvicorn en la documentación"
+    # Desde #409 el arranque está escrito una sola vez, en INSTALACION.md; README y server/README
+    # sólo enlazan, y lo vigila test_issue409_instalacion_unica_fuente.py.
+    assert len(_arranques_documentados()) >= 1, (
+        f"no veo ninguna invocación de uvicorn en la documentación: {_arranques_documentados()}"
     )
 
 
