@@ -202,3 +202,23 @@ def test_el_aviso_de_powershell_distingue_la_version() -> None:
     assert "`&&` no existe en PowerShell.**" not in texto
     assert "Windows PowerShell 5.1" in texto
     assert "PowerShell 7 sí lo admite" in texto
+
+
+def test_contributing_ya_no_dice_que_la_shell_del_proyecto_es_powershell() -> None:
+    """`AGENTS.md` fija bash como la shell del proyecto; #405 ya lo quitó de allí."""
+    texto = _texto(RAIZ / "CONTRIBUTING.md")
+    assert "Shell del proyecto: PowerShell" not in texto
+    assert "Shell del proyecto: bash" in texto
+
+
+def test_la_estructura_de_modulos_es_la_que_hay_en_el_disco() -> None:
+    """CONTRIBUTING citaba `expedientes`, que no existe y se decidió no hacer, y omitía dos."""
+    en_disco = {p.name for p in (RAIZ / "server" / "app" / "modules").iterdir() if p.is_dir()}
+    en_disco.discard("__pycache__")
+    linea = next(
+        linea
+        for linea in _texto(RAIZ / "CONTRIBUTING.md").splitlines()
+        if linea.startswith("server/ ")
+    )
+    citados = set(re.search(r"modules/\{([^}]*)\}", linea).group(1).split(","))  # type: ignore[union-attr]
+    assert citados == en_disco, f"CONTRIBUTING cita {sorted(citados)} y hay {sorted(en_disco)}"
