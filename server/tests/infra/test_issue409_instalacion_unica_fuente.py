@@ -82,9 +82,8 @@ def test_health_dice_lo_que_devuelve_la_aplicacion() -> None:
 def test_la_raiz_sin_ruta_se_explica() -> None:
     """`GET /` da 404 y quien acaba de arrancar el backend no sabe si funciona."""
     texto = _texto(INSTALACION)
-    assert "devuelve 404" in texto and "ninguna ruta en `/`" in texto, (
-        "INSTALACION.md no explica que `/` no tiene ruta y devuelve 404"
-    )
+    assert "devuelve 404" in texto, "INSTALACION.md no dice que `/` devuelve 404"
+    assert "ninguna ruta en `/`" in texto, "INSTALACION.md no explica que `/` no tiene ruta"
 
 
 def test_ningun_documento_usa_en_absoluto_como_calco_de_imports_absolutos() -> None:

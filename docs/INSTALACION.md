@@ -168,7 +168,7 @@ fallo. La comprobación es `GET /health`, que devuelve `{"status":"healthy"}`. L
 interactiva de la API está en `http://localhost:8000/docs`.
 
 **El cliente de la API se genera, no se versiona.** Orval lo deriva de `openapi.json`, que exporta
-el backend, y `frontend/src/shared/api/generated/` está en `.gitignore` a propósito: es código
+el backend, y la carpeta donde lo escribe está en `.gitignore` a propósito: es código
 generado. Por eso `export_openapi.py` va antes de `npm run generate:api`. Sin ese orden,
 `generate:api` falla con `ENOENT … openapi.json` y `npm run dev` con veinte «Cannot find module
 `@/shared/api/generated/…`», que no es un problema del frontend sino la arquitectura
