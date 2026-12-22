@@ -59,6 +59,27 @@ def trabajo() -> dict:
     return flujo["jobs"]["entorno-windows"]
 
 
+def _palabras(linea: str) -> list[str]:
+    """Las palabras de una línea como las separa bash: un `#` sólo abre comentario al inicio de palabra.
+
+    `shlex` con `comments=True` corta también en un `#` dentro de una palabra (`x#y`), cosa
+    que bash no hace. Una línea con comillas sin cerrar (parte de una cadena multilínea o de un
+    *heredoc*) no se puede trocear: se deja por espacios, que basta para buscar un fragmento, y
+    sólo la invocación de pytest exige leerse bien.
+    """
+    lexico = shlex.shlex(linea, posix=True)
+    lexico.whitespace_split = True
+    lexico.commenters = ""
+    try:
+        palabras = list(lexico)
+    except ValueError:
+        palabras = linea.split()
+    for i, palabra in enumerate(palabras):
+        if palabra.startswith("#"):
+            return palabras[:i]
+    return palabras
+
+
 def _ordenes_que_se_ejecutan(trabajo: dict) -> list[str]:
     """Las órdenes de los pasos `run:` tal como las lee bash: sin comentarios ni continuaciones.
 
@@ -68,7 +89,7 @@ def _ordenes_que_se_ejecutan(trabajo: dict) -> list[str]:
     ordenes = []
     for paso in trabajo["steps"]:
         for linea in paso.get("run", "").replace("\\\n", "").splitlines():
-            palabras = shlex.split(linea, comments=True)
+            palabras = _palabras(linea)
             if palabras:
                 ordenes.append(" ".join(palabras))
     return ordenes
@@ -312,3 +333,13 @@ def test_se_detecta_lo_que_tapa_un_fallo(trabajo) -> None:
 def test_un_trabajo_limpio_no_se_marca() -> None:
     trabajo = {"steps": [{"run": "uv run pytest -n0 tests/a.py && npm test"}]}
     assert _lo_que_tapa_un_fallo(trabajo) == []
+
+
+def test_una_comilla_suelta_en_otro_paso_no_tumba_la_lectura() -> None:
+    trabajo = _trabajo_con("echo \"it's\" > f\ncat <<EOF\nno cierra '\nEOF\nnpm test\n")
+    assert _se_ejecuta(trabajo, "npm test")
+
+
+def test_una_almohadilla_dentro_de_una_palabra_no_es_un_comentario() -> None:
+    trabajo = _trabajo_con("uv run pytest -n0 --rootdir=x#y tests/b.py\n")
+    assert _tests_del_paso_de_pytest(trabajo) == ["tests/b.py"]
