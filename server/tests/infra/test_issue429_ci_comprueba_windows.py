@@ -125,8 +125,15 @@ def _opciones_que_excluyen(trabajo: dict) -> list[str]:
 
 
 def _lo_que_tapa_un_fallo(trabajo: dict) -> list[str]:
-    """Lo que dejaría el trabajo en verde con tests en rojo: `continue-on-error` o un `||`."""
+    """Lo que dejaría el trabajo en verde sin pasar los tests: `continue-on-error`, un `||` o un `if`."""
     tapan = []
+    if "if" in trabajo:
+        tapan.append("condición `if` en el trabajo: puede quedar omitido, y omitido cuenta como verde")
+    tapan += [
+        f"condición `if` en el paso {paso.get('name', paso.get('run', '?'))!r}"
+        for paso in trabajo["steps"]
+        if "if" in paso
+    ]
     if trabajo.get("continue-on-error"):
         tapan.append("continue-on-error en el trabajo")
     tapan += [
@@ -324,6 +331,8 @@ def test_pytest_sin_exclusiones_no_se_marca() -> None:
         {"steps": [{"continue-on-error": True, "run": "npm test"}]},
         {"steps": [{"run": "uv run pytest -n0 tests/a.py || true"}]},
         {"steps": [{"run": "npm test ||\n  echo ignorado"}]},
+        {"if": "false", "steps": [{"run": "uv run pytest -n0 tests/a.py"}]},
+        {"steps": [{"if": "github.event_name == 'push'", "run": "uv run pytest -n0 tests/a.py"}]},
     ],
 )
 def test_se_detecta_lo_que_tapa_un_fallo(trabajo) -> None:
