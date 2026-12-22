@@ -339,7 +339,9 @@ jobs:
   # rutas `C:\`, permisos, `npm` con `cmd.exe` y tests que dan por hecho Linux.
   #
   # **Qué tests corren.** Los que lanzan una shell o dependen del sistema, más la higiene de la
-  # suite y el del token del guion (agu5). La lista está escrita en el paso y la vigila
+  # suite y el del token del guion (agu5): de éste sólo corre aquí el test que no necesita base
+  # de datos, el del CRLF del `.gs`, y los demás se omiten sin Postgres. La lista está escrita en
+  # el paso y la vigila
   # `server/tests/infra/test_issue429_ci_comprueba_windows.py`: un test nuevo que importe
   # `bash_del_proyecto` y no figure aquí pone ese test en rojo, que es el hueco que se cierra.
   #

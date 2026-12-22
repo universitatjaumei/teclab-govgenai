@@ -26,6 +26,24 @@ def _usuario(role="user") -> UserInfo:
     return UserInfo(user_id=str(uuid.uuid4()), email="u@uji.es", role=role, organizacion_ids=())
 
 
+class TestElGuionSeSirveSinCambios:
+    """Sin base de datos: es la parte de agu5 que corre en cualquier equipo, y en CI de Windows."""
+
+    def test_el_guion_se_sirve_con_los_finales_de_linea_del_arbol(self):
+        """Un `.gs` en CRLF (autocrlf en Windows) se serviría con `\\r\\n` y cambiaría su huella (#424)."""
+        from pathlib import Path
+
+        from server.app.modules.agentes.guion_del_indice import guion_del_indice
+
+        fuente = (
+            Path(__file__).resolve().parents[3]
+            / "app" / "modules" / "agentes" / "guion" / "indice_desde_drive.gs"
+        )
+        guion = guion_del_indice()
+        assert "\r" not in guion.codigo
+        assert guion.codigo == fuente.read_text(encoding="utf-8")
+
+
 class TestElTecho:
 
     @pytest.mark.asyncio
