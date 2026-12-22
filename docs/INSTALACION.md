@@ -150,7 +150,7 @@ git switch desarrollo
 scripts/generate_env.sh                                   # .env, server/.env y frontend/.env
 docker compose up -d --wait postgres                      # espera al healthcheck; el servicio se llama `postgres`, no `db`
 scripts/comprobar_entorno.sh contrasena                   # la contraseña del .env es la del volumen
-uv sync --locked --project server                         # ver §4 antes de añadir --extra local-models
+uv sync --locked --project server                         # con modelos locales: añadir --extra local-models (§4)
 (cd server && uv run alembic upgrade head)
 uv run --project server python server/export_openapi.py   # deja openapi.json también en frontend/
 (cd frontend && npm ci && npm run generate:api)           # el cliente de la API no viaja en el repositorio
@@ -247,8 +247,7 @@ anterior —la que no lleva modelos— **y sin decir nada**.
 En **desarrollo**, el interruptor equivalente es el extra de uv:
 
 ```bash
-cd server
-uv sync --extra local-models
+uv sync --locked --project server --extra local-models
 ```
 
 Sin él, el primer uso de embeddings falla con un mensaje que dice exactamente eso. **Con él, el
@@ -295,10 +294,9 @@ lo impide mientras no se haga.
 falla con claridad, que es mejor que una tabla aparecida en silencio.
 
 ```bash
-cd server
-uv run alembic upgrade head      # aplicar
-uv run alembic current           # comprobar en qué revisión estás
-uv run alembic check             # los modelos y la cadena de migraciones cuadran
+(cd server && uv run alembic upgrade head)      # aplicar
+(cd server && uv run alembic current)           # comprobar en qué revisión estás
+(cd server && uv run alembic check)             # los modelos y la cadena de migraciones cuadran
 ```
 
 En el Compose de producción lo hace el servicio `migrate` antes de que arranque `app`.

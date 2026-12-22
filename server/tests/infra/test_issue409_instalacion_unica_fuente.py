@@ -252,3 +252,24 @@ def test_el_npmrc_se_nombra_con_su_ruta() -> None:
     assert not (RAIZ / ".npmrc").exists()
     requisitos = _requisitos()
     assert "`frontend/.npmrc`" in requisitos
+
+
+def _lineas_de_codigo(texto: str) -> list[str]:
+    """Las líneas que están dentro de bloques ``` de un documento."""
+    dentro, salida = False, []
+    for linea in texto.splitlines():
+        if linea.strip().startswith("```"):
+            dentro = not dentro
+        elif dentro:
+            salida.append(linea.strip())
+    return salida
+
+
+def test_los_bloques_de_instalacion_no_dejan_un_cd_suelto_ni_un_uv_sync_sin_lock() -> None:
+    """El bloque de §4.1 (`cd server` y `uv sync --extra …`) lo intercalaba quien seguía el
+    Camino B: dejaba el directorio cambiado y relockeaba en silencio (ronda 2, PR #442)."""
+    codigo = _lineas_de_codigo(_texto(INSTALACION))
+    sueltos = [c for c in codigo if re.match(r"cd\s+\S+\s*$", c)]
+    assert sueltos == [], f"`cd` suelto: {sueltos}"
+    sin_lock = [c for c in codigo if c.startswith("uv sync") and "--locked" not in c]
+    assert sin_lock == [], f"`uv sync` sin --locked: {sin_lock}"
