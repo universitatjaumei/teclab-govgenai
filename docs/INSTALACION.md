@@ -295,7 +295,7 @@ falla con claridad, que es mejor que una tabla aparecida en silencio.
 
 ```bash
 (cd server && uv run alembic upgrade head)      # aplicar
-(cd server && uv run alembic current)           # comprobar en qué revisión estás
+(cd server && uv run alembic current)           # comprobar la revisión aplicada
 (cd server && uv run alembic check)             # los modelos y la cadena de migraciones cuadran
 ```
 
