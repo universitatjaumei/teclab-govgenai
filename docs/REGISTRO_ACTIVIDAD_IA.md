@@ -327,7 +327,7 @@ ruta del guion en su copia del repositorio:
 {
   "hooks": {
     "SessionEnd": [
-      {"hooks": [{"type": "command", "command": "py -3 C:/ruta/al/repositorio/scripts/hooks/registrar_actividad_claude.py"}]}
+      {"hooks": [{"type": "command", "command": "uv run --no-project python C:/ruta/al/repositorio/scripts/hooks/registrar_actividad_claude.py"}]}
     ]
   }
 }
@@ -337,8 +337,10 @@ ruta del guion en su copia del repositorio:
 alias de la Microsoft Store: sale con un aviso y el guion **no llega a ejecutarse**, así que
 tampoco escribe nada en el registro local. Vale cualquiera de estas dos órdenes:
 
-- `py -3 …`, si Python está instalado (el lanzador `py` viene con el instalador oficial);
-- `uv run --no-project python …`, si lo que hay es `uv`: usa su Python y no necesita proyecto.
+- `uv run --no-project python …`, la del ejemplo: `uv` es un requisito del proyecto
+  (`docs/INSTALACION.md` §1), usa su propio Python y no necesita proyecto;
+- `py -3 …`, si no hay `uv` pero Python está instalado (el lanzador `py` viene con el instalador
+  oficial).
 
 En Linux o macOS, `python3`. **Antes de confiar en él, pruébalo a mano** con la misma orden que
 vayas a poner en el hook: `echo {} | <orden> C:/ruta/…/registrar_actividad_claude.py` tiene que

@@ -1124,8 +1124,9 @@ a quien llega de fuera:
 
 **Dos trampas del entorno que cuestan una tarde si nadie las dice:**
 
-- La suite se ejecuta **desde Git Bash**, no desde PowerShell: `test_setup_script.py` invoca `bash`,
-  que en PowerShell resuelve al lanzador de WSL y da diez rojos de entorno.
+- La suite necesita el `.env` y Docker encendido, y no depende de la terminal desde la que se
+  lance: los tests que ejecutan un guion localizan por su cuenta el bash de Git en Windows, nunca el
+  lanzador de WSL de `System32` (#423).
 - **CI corre con `-n0` a propósito.** El paralelismo esconde el estado filtrado entre tests, que es
   justo lo que se quiere cazar. En local manda la velocidad; en CI, la detección.
 

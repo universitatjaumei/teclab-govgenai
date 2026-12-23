@@ -102,39 +102,11 @@ Vite · i18next (`ca` / `es` / `en`) · Alembic · pytest + vitest.
 
 ## Arrancar en local
 
-Requisitos: Docker Desktop, [uv](https://docs.astral.sh/uv/), Node 20+. `.env.example` documenta
-cada variable para quien prefiera rellenarlas a mano.
-
-```bash
-scripts/generate_env.sh              # genera .env, server/.env y frontend/.env con secretos
-docker compose up -d postgres        # el servicio se llama postgres, no db
-cd server; uv sync    # añade --extra local-models si quieres los modelos en tu máquina
-uv run alembic upgrade head
-cd ..                                # el backend arranca DESDE LA RAÍZ, ver la nota de abajo
-uv run --project server uvicorn server.app.main:app --port 8000
-```
-
-> **Desde la raíz, y con `server.app.main:app`.** La aplicación importa `server.*` en absoluto,
-> así que necesita la raíz del repositorio en el camino de importación; desde `server/` falla con
-> `ModuleNotFoundError: No module named 'server'`. Es el mismo módulo y el mismo directorio que
-> usa la imagen de producción (`Dockerfile`), a propósito: dos formas de arrancar la misma
-> aplicación es cómo una se queda atrás sin que nadie lo note.
-
-Y el frontend, en otra terminal:
-
-```bash
-cd frontend; npm install
-npm run generate:api                      # obligatorio en un clon nuevo: el cliente no se versiona
-npm run dev                               # http://localhost:5173
-```
-
-`npm run generate:api` necesita el `openapi.json` que exporta el backend
-(`cd server; uv run python export_openapi.py`); sin ese paso, `npm run dev` falla con veinte
-«Cannot find module `@/shared/api/generated/…`». Es lo que cuenta «El contrato es la fuente de
-verdad», más abajo.
-
-En Windows, `arranque.bat` levanta el backend y el frontend de una vez — pero no genera el
-cliente, que se hace una sola vez.
+La instalación está escrita una sola vez, en [`docs/INSTALACION.md`](docs/INSTALACION.md): los
+requisitos para Windows (Git Bash) y para WSL o Linux, el camino de desarrollo (§3), el de
+«instalar para usar» con `scripts/setup.sh` (§2) y el interruptor de modelos locales (§4). Aquí
+no se repite, para que no pueda quedarse atrás. `.env.example` documenta cada variable para quien
+prefiera rellenarlas a mano.
 
 **Embeddings: en tu máquina o por API.** `--extra local-models` instala `torch` y BGE-M3, que es
 lo que permite que el texto no salga de la institución — y son cientos de megas y un arranque de
@@ -143,29 +115,18 @@ varios minutos la primera vez, mientras carga los modelos; hasta que el servidor
 embeddings se configuran contra un proveedor por API. **Cuál se usa lo decide la configuración, no
 la instalación**: lo que decide el extra es si la pila local está disponible.
 
-Esto de arriba es el camino corto. La instalación completa —incluido `scripts/setup.sh`, que
-levanta el conjunto en un paso, y el interruptor de modelos locales en el despliegue— está en
-[`docs/INSTALACION.md`](docs/INSTALACION.md).
-
 ## Tests
 
-```bash
-cd server;   uv run pytest tests          # desde Git Bash, no PowerShell
-cd frontend; npm test
-```
-
-El detalle de por qué Git Bash, y qué subconjunto corresponde a cada momento, está en
-`AGENTS.md`. **TDD es obligatorio**: el test va antes del código.
+La suite del servidor (`uv run pytest tests`, desde `server/`) y la del frontend (`npm test`,
+desde `frontend/`) necesitan el `.env` generado y Docker encendido; el procedimiento completo está
+en [`docs/INSTALACION.md`](docs/INSTALACION.md) §3. Qué subconjunto corresponde a cada momento está
+en `AGENTS.md`. **TDD es obligatorio**: el test va antes del código.
 
 ## El contrato es la fuente de verdad
 
 `openapi.json` lo genera el servidor y el cliente TypeScript se deriva de él con Orval. No se
-escribe a mano:
-
-```bash
-cd server;   uv run python export_openapi.py
-cd frontend; npm run generate:api
-```
+escribe a mano. Las órdenes, y el orden en que se ejecutan, están en
+[`docs/INSTALACION.md`](docs/INSTALACION.md) §3.
 
 ## Dónde está cada cosa
 

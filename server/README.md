@@ -8,21 +8,18 @@ en [`../AGENTS.md`](../AGENTS.md).
 
 ## Arrancar en local
 
-```bash
-uv sync --locked                 # o --all-extras, que es lo que usa CI
-uv run alembic upgrade head      # el esquema lo define Alembic, y sólo Alembic
-cd .. && uv run --project server uvicorn server.app.main:app --port 8000
-```
-
-El servidor se arranca **desde la raíz del repositorio**, no desde aquí: el paquete importable es
-`server.app`, así que la raíz tiene que estar en `sys.path`.
+El arranque está escrito una sola vez, en [`../docs/INSTALACION.md`](../docs/INSTALACION.md) §3.
+Dos datos que conviene tener presentes al trabajar desde este directorio: el esquema lo define
+Alembic, y sólo Alembic, y el servidor se arranca **desde la raíz del repositorio**, no desde aquí,
+porque el paquete importable es `server.app` y la raíz tiene que estar en `sys.path`.
 
 ## Tests
 
 ```bash
-uv run pytest tests              # desde Git Bash, no desde PowerShell
+uv run pytest tests
 ```
 
-`tests/infra/test_setup_script.py` invoca `bash`, que en PowerShell resuelve al lanzador de WSL y
-da falsos rojos. CI corre con `-n0` a propósito: el paralelismo esconde el estado filtrado entre
-tests.
+Necesita el `.env` generado y Docker encendido (`../docs/INSTALACION.md` §3). Los tests que
+ejecutan un guion localizan por su cuenta el bash de Git en Windows (`tests/entorno.py`), así que
+valen desde cualquier terminal. CI corre con `-n0` a propósito: el paralelismo esconde el estado
+filtrado entre tests.

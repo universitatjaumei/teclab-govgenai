@@ -12,12 +12,28 @@
 
 ## 1. Qué hace falta antes de empezar
 
-| | Para qué |
-|---|---|
-| **Docker** con Compose v2 | La base de datos, el almacenamiento y el sandbox de scripts |
-| **[uv](https://docs.astral.sh/uv/)** | Gestiona los paquetes de Python. **No uses `pip`** |
-| **Node 20 o superior** | El frontend (CI y el despliegue usan 24) |
-| **Git Bash**, si estás en Windows | La suite de tests y los guiones `.sh` lo necesitan |
+Las órdenes son de bash y las mismas en los dos entornos admitidos, **Windows 11** y **WSL2 o
+Linux**. Lo único que cambia es cómo se instalan los requisitos:
+
+| | Windows 11 | WSL2 o Linux | Para qué |
+|---|---|---|---|
+| **Terminal** | **Git Bash**, que trae Git for Windows | La terminal de la distribución | Todas las órdenes de este documento. En Windows, PowerShell no sirve para los guiones `.sh` |
+| **Git** | [Git for Windows](https://git-scm.com/download/win), que incluye también bash y `openssl` | El paquete `git` de la distribución | Clonar y generar los `.env` |
+| **Docker** con Compose v2 | Docker Desktop | Docker Desktop con la integración de WSL activada para la distribución, o Docker Engine en Linux | La base de datos, el almacenamiento y el sandbox de scripts |
+| **[uv](https://docs.astral.sh/uv/)** | Instalador de uv para Windows | Instalador de uv para Linux | Gestiona los paquetes de Python y el propio Python (3.13, el de `server/.python-version`). **No se usa `pip`** |
+| **Node 24** | La versión de `.nvmrc` | La versión de `.nvmrc` | El frontend. `frontend/package.json` declara `engines` y `frontend/.npmrc` activa `engine-strict`: con un Node anterior, `npm` falla y dice qué instalar |
+
+**Un único entorno de principio a fin.** En Windows, todo —clonar, instalar, arrancar y probar— se
+hace en Git Bash. En WSL, en su terminal y **con el clon dentro del sistema de ficheros de WSL
+(`~/`), nunca bajo `/mnt/c`**: un clon en `/mnt/` mezcla los dos entornos (finales de línea,
+`node_modules` y `.venv` de otro sistema), es entre 5 y 10 veces más lento y no recarga en
+caliente. `scripts/generate_env.sh` lo rechaza con el motivo.
+
+**El Camino A (§2) pide menos**: Docker, Git y bash con `openssl`, más **los puertos 80 y 443
+libres**, porque `setup.sh` publica el panel en ellos y se detiene si están ocupados. En un
+portátil es habitual que los ocupe otro servidor web. Para saber quién los usa:
+`netstat -ano | grep -E ':(80|443) '` en Git Bash, o `ss -ltnp | grep -E ':(80|443) '` en
+Linux y WSL.
 
 **No hay proyecto Python en la raíz.** Los proyectos uv son tres —`server/`,
 `mcp_server/` y `services/script_sandbox/`— y cada comando se lanza desde su directorio o con
@@ -123,60 +139,63 @@ para comprobar que todo responde; **no sirve como punto de partida de nada real*
 
 ## 3. Camino B — montar el entorno de desarrollo
 
-Aquí los contenedores son sólo la infraestructura y la aplicación corre en tu máquina, que es lo
-que permite recargar en caliente y depurar.
+Aquí los contenedores son sólo la infraestructura y la aplicación corre en la máquina de quien
+desarrolla, que es lo que permite recargar en caliente y depurar. El camino es el mismo en
+Windows (Git Bash) y en WSL o Linux: un único bloque de órdenes, que se ejecuta de arriba abajo
+desde la raíz del repositorio.
 
 ```bash
-scripts/generate_env.sh
-docker compose up -d postgres            # el servicio se llama `postgres`, no `db`
-cd server
-uv sync                                  # ver §4 antes de decidir si añades --extra local-models
-uv run alembic upgrade head
-cd ..                                    # el backend arranca DESDE LA RAÍZ
+git clone https://github.com/universitatjaumei/teclab-govgenai.git && cd teclab-govgenai
+git switch desarrollo
+scripts/generate_env.sh                                   # .env, server/.env y frontend/.env
+docker compose up -d --wait postgres                      # espera al healthcheck; el servicio se llama `postgres`, no `db`
+scripts/comprobar_entorno.sh contrasena                   # la contraseña del .env es la del volumen
+uv sync --locked --project server                         # con modelos locales: añadir --extra local-models (§4)
+(cd server && uv run alembic upgrade head)
+uv run --project server python server/export_openapi.py   # deja openapi.json también en frontend/
+(cd frontend && npm ci && npm run generate:api)           # el cliente de la API no viaja en el repositorio
+# comprobar, con Docker encendido y el .env generado
+(cd server && uv run pytest tests)
+(cd frontend && npm test)
+# arrancar, cada servidor en su terminal
 uv run --project server uvicorn server.app.main:app --port 8000
+(cd frontend && npm run dev)                              # http://localhost:5173
 ```
 
-> **Por qué desde la raíz y con `server.app.main:app`.** La aplicación importa `server.*` en
-> absoluto y necesita la raíz en el camino de importación. Ejecutado desde `server/` —como decía
-> este documento hasta el 2026-09-23— falla con `ModuleNotFoundError: No module named 'server'`,
-> que es un error sin pista de que la causa es el directorio.
->
-> Es el mismo módulo y el mismo directorio que usa la imagen de producción, y eso se comprueba:
-> `test_issue92_el_comando_de_arranque_documentado_funciona.py` cruza este comando con el `CMD`
-> del `Dockerfile`, para que no puedan volver a separarse.
+**Antes de `pytest` hacen falta el `.env` y Docker encendido.** Sin el `.env`, la suite no sabe a
+qué base conectarse; con Docker parado, los tests que usan Postgres fallan o se omiten. Los tests
+crean sus propias bases desechables, pero dentro del mismo servidor `postgres`.
 
-Y el frontend, en otra terminal:
+**Si `scripts/comprobar_entorno.sh contrasena` avisa de que la contraseña no coincide**, es que el
+volumen de Postgres (`ai_agents_hub_postgres_data`) se creó antes con otra: Postgres sólo fija la
+contraseña al crear el volumen. El guion explica las dos salidas, con las órdenes escritas, y
+**nunca borra el volumen por su cuenta**: borrarlo destruye los datos que contenga.
 
-```bash
-cd frontend
-npm install
-npm run generate:api                     # OBLIGATORIO en un clon nuevo, ver abajo
-npm run dev                              # http://localhost:5173
-```
+**El backend se arranca desde la raíz y con `server.app.main:app`.** El paquete importable se
+llama `server` y la raíz del repositorio debe estar en el camino de importación. Desde `server/`
+falla con `ModuleNotFoundError: No module named 'server'`, un error que no indica que la causa es
+el directorio. Es el mismo módulo y el mismo directorio que usa la imagen de producción:
+`test_issue92_el_comando_de_arranque_documentado_funciona.py` cruza este comando con el `CMD` del
+`Dockerfile`, para que no puedan volver a separarse.
 
-**`npm run generate:api` no es opcional la primera vez.** El cliente TypeScript de la API lo
-genera Orval desde `openapi.json` y **no viaja en el repositorio** —está en `.gitignore` a
-propósito: es código generado, no código que se edita—. Sin ese paso, `npm run dev` falla con
-veinte «Cannot find module `@/shared/api/generated/...`», que no es un problema del frontend sino
-la arquitectura *contract-first* diciendo que el contrato se genera. El primer despliegue en GCP
-murió exactamente ahí.
+**Qué se ve al arrancar.** `GET http://localhost:8000/` devuelve 404 con
+`{"detail":{"code":"NOT_FOUND",…}}`: la aplicación no tiene ninguna ruta en `/`, y no indica un
+fallo. La comprobación es `GET /health`, que devuelve `{"status":"healthy"}`. La documentación
+interactiva de la API está en `http://localhost:8000/docs`.
 
-Necesita el `openapi.json`, que lo exporta el backend:
+**El cliente de la API se genera, no se versiona.** Orval lo deriva de `openapi.json`, que exporta
+el backend, y la carpeta donde lo escribe está en `.gitignore` a propósito: es código
+generado. Por eso `export_openapi.py` va antes de `npm run generate:api`. Sin ese orden,
+`generate:api` falla con `ENOENT … openapi.json` y `npm run dev` con veinte «Cannot find module
+`@/shared/api/generated/…`», que no es un problema del frontend sino la arquitectura
+*contract-first* indicando que el contrato falta. Los dos pasos se repiten **cada vez que cambie la
+API**, y un trabajo de CI se pone rojo si el cliente generado no cuadra con el contrato.
 
-```bash
-cd server;   uv run python export_openapi.py
-cd frontend; npm run generate:api
-```
-
-Hay que repetirlo **cada vez que cambie la API**. Un trabajo de CI se pone rojo si el cliente
-generado no cuadra con el contrato.
-
-En Windows, `arranque.bat` levanta el backend y el frontend, pero **no genera el cliente**: eso se
-hace una vez, a mano.
+En Windows, `arranque.bat` levanta el backend y el frontend de una vez, pero no genera el
+cliente: se hace una vez con las dos órdenes anteriores.
 
 `docker-compose.yml` levanta además `s3`, `clickhouse`, `redis`, `langfuse`, `langfuse-worker` y
-`script-sandbox`
-si los necesitas; `postgres` es el único imprescindible para arrancar.
+`script-sandbox` para quien los necesite; `postgres` es el único imprescindible para arrancar.
 
 ---
 
@@ -228,8 +247,7 @@ anterior —la que no lleva modelos— **y sin decir nada**.
 En **desarrollo**, el interruptor equivalente es el extra de uv:
 
 ```bash
-cd server
-uv sync --extra local-models
+uv sync --locked --project server --extra local-models
 ```
 
 Sin él, el primer uso de embeddings falla con un mensaje que dice exactamente eso. **Con él, el
@@ -258,7 +276,7 @@ lo impide mientras no se haga.
 | `DATABASE_URL` · `DATABASE_URL_SYNC` | La base de datos (async y para Alembic). **No hay host ni contraseña en el código** |
 | `ENVIRONMENT` | `development` o `production`. En `development` se siembra la cuenta de desarrollo; en producción **no existe** |
 | `JWT_SECRET_KEY` | Las sesiones. Cámbiala, y rotarla cierra todas las sesiones abiertas |
-| `STORAGE_BACKEND` · `STORAGE_BUCKET` | Dónde van los ficheros: `file`, `s3`/MinIO o `gcs`. Nunca se escribe con `open()` |
+| `STORAGE_BACKEND` · `STORAGE_BUCKET` | Dónde van los ficheros: `file`, `s3` (SeaweedFS) o `gcs`. Nunca se escribe con `open()` |
 | `DEPLOY_MODE` | `cloud`, `edge` o `all` (por omisión). Decide qué routers se registran |
 | `LOCAL_USER_LOGIN_ENABLED` | Contraseña local mientras el SSO institucional no esté conectado |
 | `SAML_*` | El SSO, cuando lo haya |
@@ -276,10 +294,9 @@ lo impide mientras no se haga.
 falla con claridad, que es mejor que una tabla aparecida en silencio.
 
 ```bash
-cd server
-uv run alembic upgrade head      # aplicar
-uv run alembic current           # comprobar en qué revisión estás
-uv run alembic check             # los modelos y la cadena de migraciones cuadran
+(cd server && uv run alembic upgrade head)      # aplicar
+(cd server && uv run alembic current)           # comprobar la revisión aplicada
+(cd server && uv run alembic check)             # los modelos y la cadena de migraciones cuadran
 ```
 
 En el Compose de producción lo hace el servicio `migrate` antes de que arranque `app`.
@@ -289,7 +306,7 @@ En el Compose de producción lo hace el servicio `migrate` antes de que arranque
 ## 7. Comprobar que ha salido bien
 
 ```bash
-curl http://localhost:8000/health        # {"status": "ok"}
+curl http://localhost:8000/health        # {"status":"healthy"}
 ```
 
 Y en el navegador: entra en `http://localhost:5173` (desarrollo) o en el puerto 80 (producción),
@@ -308,13 +325,14 @@ máquina, y desde otra se llega con un túnel SSH (`ssh -L 3000:127.0.0.1:3000 �
 - **El primer arranque con modelos locales tarda minutos.** No está colgado: está cargando BGE-M3.
   Hasta `Application startup complete`, no responde.
 - **El servicio de Postgres se llama `postgres`, no `db`.**
-- **En Windows, la suite se ejecuta desde Git Bash.** Desde PowerShell, `test_setup_script.py`
-  invoca `bash`, que resuelve al lanzador de WSL y da diez rojos de entorno.
+- **La suite necesita el `.env` y Docker encendido**, y no depende de la terminal desde la que se
+  lance: los tests que ejecutan un guion localizan por su cuenta el bash de Git en Windows, nunca el
+  lanzador de WSL de `System32`.
 - **Windows se comprueba en CI.** El trabajo `entorno-windows` de `ci.yml` ejecuta en un runner de
   Windows, con Git Bash, la generación de los `.env`, `uv sync --locked`, los tests que lanzan una
   shell y el frontend; no ejecuta la suite con Postgres, que corre en Linux. Un test nuevo que use
   `bash_del_proyecto` debe añadirse a su lista, y `test_issue429_ci_comprueba_windows.py` lo exige.
-- **`&&` no existe en PowerShell.** Encadena con `;`.
+- **`&&` no existe en Windows PowerShell 5.1.** Se encadena con `;`. PowerShell 7 sí lo admite.
 - **El servidor de desarrollo y la suite de tests se pelean por la misma base.** Los tests crean
   bases desechables, pero conviene no tener las dos cosas trabajando a la vez sobre `govgenai`.
 - **Si cambias dependencias, el lock va en el mismo commit.** CI instala con `uv sync --locked`, y
