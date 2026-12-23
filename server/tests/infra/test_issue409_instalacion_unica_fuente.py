@@ -270,7 +270,11 @@ def test_los_bloques_de_instalacion_no_dejan_un_cd_suelto_ni_un_uv_sync_sin_lock
     """El bloque de §4.1 (`cd server` y `uv sync --extra …`) lo intercalaba quien seguía el
     Camino B: dejaba el directorio cambiado y relockeaba en silencio (ronda 2, PR #442)."""
     codigo = _lineas_de_codigo(_texto(INSTALACION))
-    sueltos = [c for c in codigo if re.match(r"cd\s", c)]
+    sueltos = [
+        c
+        for c in codigo
+        if not c.startswith(("(", "git clone ")) and re.search(r"(?:^|&&|\|\||;)\s*cd\s", c)
+    ]
     assert sueltos == [], f"`cd` suelto: {sueltos}"
     sin_lock = [c for c in codigo if re.search(r"\buv\s+sync\b", c) and "--locked" not in c]
     assert sin_lock == [], f"`uv sync` sin --locked: {sin_lock}"
